@@ -114,6 +114,12 @@
       <p id="infoEvento"></p>
     </div>
 
+    <div id="boxValor" class="painel" hidden style="background:#f0fdf4; border:1px solid #bbf7d0;">
+      <div style="font-weight:800; font-size:1.05rem;" id="txtValor"></div>
+      <div id="txtFormaPag" style="margin-top:4px; font-size:.92rem;"></div>
+      <div id="txtInstrPag" style="margin-top:6px; font-size:.92rem; white-space:pre-line;"></div>
+    </div>
+
     <div id="carregando" class="painel carregando">Carregando...</div>
 
     <div id="fechado" class="painel fechado" hidden>
@@ -470,6 +476,13 @@
       if (evento.data) { partes.push("📅 " + evento.data); const m = String(evento.data).match(/(\d{4})/); if (m) anoEvento = Number(m[1]); }
       if (evento.local) partes.push("📍 " + evento.local);
       $("infoEvento").textContent = partes.join(" · ");
+      if (evento.inscricoesAbertas && (evento.valorInscricao || evento.instrucoesPagamento)) {
+        $("txtValor").textContent = evento.valorInscricao ? ("💵 Valor da inscrição: R$ " + evento.valorInscricao + " por atleta") : "💵 Pagamento da inscrição";
+        $("txtFormaPag").textContent = String(evento.formaPagamento || "ORGANIZADOR").toUpperCase() === "ORGANIZADOR"
+          ? "O pagamento é feito direto com o organizador." + (evento.controlePagamento ? " A inscrição só é confirmada depois do pagamento." : "") : "";
+        $("txtInstrPag").textContent = evento.instrucoesPagamento || "";
+        $("boxValor").hidden = false;
+      }
       $("carregando").hidden = true;
       if (evento.inscricoesAbertas) { $("formulario").hidden = false; lerRascunho(); irPara(1); }
       else $("fechado").hidden = false;
