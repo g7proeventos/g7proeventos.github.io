@@ -328,6 +328,7 @@
 
     function aplicarEvento() {
       var ev = dados.evento || {};
+      if (typeof montarApoiadores === "function") montarApoiadores((ev.apoiadores && ev.apoiadores.length) ? ev.apoiadores : CFG.APOIADORES);
       var nome = ev.nome || "Evento";
       document.getElementById("nomeEvento").textContent = nome;
       var elData = document.getElementById("dataEvento");
@@ -622,15 +623,19 @@
       if (/^https:\/\/(forms\.gle|docs\.google\.com\/forms)\//i.test(link)) window.open(link, "_blank", "noopener");
     });
 
-    // ---- Apoiadores (config.js: APOIADORES, até 3: nome, logo e link) ----
-    (function () {
-      var lista = Array.isArray(CFG.APOIADORES) ? CFG.APOIADORES.slice(0, 3) : [];
-      var grade = document.getElementById("gradeApoio"), html = "";
+    // ---- Apoiadores: vêm do sistema (Configurações do evento) ou, se não houver, do config.js (APOIADORES) ----
+    var apoioChave = null, apoioAtual = 0, apoioParado = false, apoioRetomar = null, apoioIniciado = false;
+    function montarApoiadores(listaBruta) {
+      var lista = (Array.isArray(listaBruta) ? listaBruta : []).slice(0, 3);
+      var chave = JSON.stringify(lista);
+      if (chave === apoioChave) return;
+      apoioChave = chave;
+      var grade = document.getElementById("gradeApoio"), pontos = document.getElementById("pontosApoio"), bloco = document.getElementById("blocoApoio"), html = "";
       lista.forEach(function (ap) {
         if (!ap) return;
-        var nome = String(ap.nome || "").trim(), logo = String(ap.logo || "").trim(), link = String(ap.link || "").trim();
+        var nome = String(ap.nome || "").trim(), logo = String(ap.logoUrl || ap.logo || "").trim(), link = String(ap.link || "").trim();
         if (!nome && !logo) return;
-        // A página do evento fica na pasta /evento: arquivos da raiz do site levam "../" na frente
+        // Arquivo da raiz do site (config.js): a página do evento fica em /evento e leva "../" na frente
         if (logo && !/^(https?:)?\/\//i.test(logo) && logo.charAt(0) !== "/" && logo.indexOf("../") !== 0) logo = "../" + logo;
         var seguro = /^https?:\/\//i.test(link);
         var conteudo = (logo ? '<img src="' + esc(logo) + '" alt="' + esc(nome || "Apoiador") + '" loading="lazy">' : "") +
@@ -639,36 +644,43 @@
           ? '<a class="apoio-item" href="' + esc(link) + '" target="_blank" rel="noopener sponsored">' + conteudo + "</a>"
           : '<div class="apoio-item">' + conteudo + "</div>";
       });
-      if (!html) return;
       grade.innerHTML = html;
-      document.getElementById("blocoApoio").hidden = false;
-
-      // Celular: um apoiador por vez, passando sozinho a cada 4 segundos (também dá para deslizar com o dedo)
-      var itens = grade.children, pontos = document.getElementById("pontosApoio");
-      if (itens.length < 2) return;
+      bloco.hidden = !html;
+      var itens = grade.children;
+      apoioAtual = 0;
+      grade.scrollLeft = 0;
+      if (itens.length < 2) { pontos.className = "apoio-pontos"; pontos.innerHTML = ""; return; }
       pontos.className = "apoio-pontos varios";
       pontos.innerHTML = Array.prototype.map.call(itens, function (_, i) { return '<button type="button" aria-label="Apoiador ' + (i + 1) + '"></button>'; }).join("");
-      var celular = window.matchMedia("(max-width: 640px)");
-      var atual = 0, parado = false;
-      function marcar() {
-        Array.prototype.forEach.call(pontos.children, function (b, i) { b.className = i === atual ? "ativo" : ""; });
-      }
+      function marcar() { Array.prototype.forEach.call(pontos.children, function (b, i) { b.className = i === apoioAtual ? "ativo" : ""; }); }
       function ir(i) {
-        atual = (i + itens.length) % itens.length;
-        grade.scrollTo({ left: itens[atual].offsetLeft - grade.offsetLeft, behavior: "smooth" });
+        apoioAtual = (i + itens.length) % itens.length;
+        grade.scrollTo({ left: itens[apoioAtual].offsetLeft - grade.offsetLeft, behavior: "smooth" });
         marcar();
       }
-      grade.addEventListener("scroll", function () {
-        var i = Math.round(grade.scrollLeft / Math.max(1, grade.clientWidth));
-        if (i !== atual && i >= 0 && i < itens.length) { atual = i; marcar(); }
-      });
       Array.prototype.forEach.call(pontos.children, function (b, i) { b.addEventListener("click", function () { ir(i); }); });
-      ["touchstart", "mousedown"].forEach(function (ev) { grade.addEventListener(ev, function () { parado = true; clearTimeout(retomar); retomar = setTimeout(function () { parado = false; }, 8000); }, { passive: true }); });
-      var retomar = null;
-      var reduzir = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       marcar();
-      if (!reduzir) setInterval(function () { if (celular.matches && !parado && !document.hidden) ir(atual + 1); }, 4000);
-    })();
+      if (apoioIniciado) return;
+      apoioIniciado = true;
+      // Celular: um apoiador por vez, passando sozinho a cada 4 segundos (também dá para deslizar com o dedo)
+      var celular = window.matchMedia("(max-width: 640px)");
+      grade.addEventListener("scroll", function () {
+        var n = grade.children.length, i = Math.round(grade.scrollLeft / Math.max(1, grade.clientWidth));
+        if (i !== apoioAtual && i >= 0 && i < n) { apoioAtual = i; Array.prototype.forEach.call(pontos.children, function (b, k) { b.className = k === apoioAtual ? "ativo" : ""; }); }
+      });
+      ["touchstart", "mousedown"].forEach(function (ev) {
+        grade.addEventListener(ev, function () { apoioParado = true; clearTimeout(apoioRetomar); apoioRetomar = setTimeout(function () { apoioParado = false; }, 8000); }, { passive: true });
+      });
+      var reduzir = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      if (!reduzir) setInterval(function () {
+        var n = grade.children.length;
+        if (n < 2 || !celular.matches || apoioParado || document.hidden) return;
+        apoioAtual = (apoioAtual + 1) % n;
+        grade.scrollTo({ left: grade.children[apoioAtual].offsetLeft - grade.offsetLeft, behavior: "smooth" });
+        Array.prototype.forEach.call(pontos.children, function (b, k) { b.className = k === apoioAtual ? "ativo" : ""; });
+      }, 4000);
+    }
+    montarApoiadores(CFG.APOIADORES);
 
     // ---- Vídeo do evento no lugar do cartaz (config.js: VIDEO_EVENTO) ----
     var videoEv = document.getElementById("videoEvento");
