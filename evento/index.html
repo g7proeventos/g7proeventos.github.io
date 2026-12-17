@@ -30,20 +30,22 @@
     .hero { margin-top: 12px; background: #fff; border: 1px solid var(--cinza-2); border-left: 8px solid var(--azul); border-radius: 14px; padding: 20px; display: flex; gap: 24px; align-items: center; box-shadow: 0 1px 3px rgba(15,23,42,.08); }
     .apoio { margin-top: 12px; background: #fff; border: 1px solid var(--cinza-2); border-radius: 14px; padding: 14px 16px 16px; box-shadow: 0 1px 3px rgba(15,23,42,.08); text-align: center; }
     .apoio h2 { margin: 0 0 10px; font-size: .78rem; font-weight: 900; letter-spacing: 1.2px; text-transform: uppercase; color: var(--cinza-4); }
-    .apoio-grade { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; align-items: stretch; }
+    .apoio-grade { display: flex; gap: 12px; align-items: stretch; overflow-x: auto; scroll-snap-type: x mandatory; scroll-behavior: smooth; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+    .apoio-grade::-webkit-scrollbar { display: none; }
+    .apoio-grade > .apoio-item { flex: 0 0 calc((100% - 24px) / 3); scroll-snap-align: start; }
+    .apoio-grade.poucos > .apoio-item { flex: 1 1 0; }
     .apoio-item { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 96px; padding: 10px; border: 1px solid var(--cinza-2); border-radius: 10px; background: #fff; color: var(--preto); text-decoration: none; }
     a.apoio-item:hover { border-color: var(--azul-medio); box-shadow: 0 2px 8px rgba(29,78,216,.15); }
     .apoio-item img { max-width: 100%; max-height: 72px; object-fit: contain; }
     .apoio-item span { font-size: .8rem; font-weight: 800; color: var(--cinza-4); }
     .apoio-pontos { display: none; justify-content: center; gap: 7px; margin-top: 10px; }
+    .apoio-pontos.varios { display: flex; }
     .apoio-pontos button { width: 9px; height: 9px; padding: 0; border: 0; border-radius: 50%; background: var(--cinza-2); cursor: pointer; }
     .apoio-pontos button.ativo { background: var(--azul); }
     @media (max-width: 640px) {
-      .apoio-grade { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; scroll-behavior: smooth; gap: 0; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
-      .apoio-grade::-webkit-scrollbar { display: none; }
-      .apoio-item { flex: 0 0 100%; scroll-snap-align: center; min-height: 110px; border: 0; }
+      .apoio-grade { gap: 0; }
+      .apoio-grade > .apoio-item, .apoio-grade.poucos > .apoio-item { flex: 0 0 100%; scroll-snap-align: center; min-height: 110px; border: 0; }
       .apoio-item img { max-height: 84px; }
-      .apoio-pontos.varios { display: flex; }
     }
     @media print { .apoio { display: none; } }
     .cartaz { width: 230px; height: 300px; flex-shrink: 0; border-radius: 10px; background: var(--preto); display: flex; align-items: center; justify-content: center; overflow: hidden; cursor: zoom-in; border: 0; padding: 0; }
@@ -625,12 +627,40 @@
 
     // ---- Apoiadores: vêm do sistema (Configurações do evento) ou, se não houver, do config.js (APOIADORES) ----
     var apoioChave = null, apoioAtual = 0, apoioParado = false, apoioRetomar = null, apoioIniciado = false;
+    var celularApoio = window.matchMedia("(max-width: 640px)");
+    // Quantos apoiadores cabem na tela: 1 no celular, 3 no computador
+    function apoioVisiveis() { return celularApoio.matches ? 1 : 3; }
+    function apoioPosicoes() { var n = document.getElementById("gradeApoio").children.length; return Math.max(1, n - apoioVisiveis() + 1); }
+    function apoioIr(i, suave) {
+      var grade = document.getElementById("gradeApoio"), itens = grade.children, pos = apoioPosicoes();
+      if (!itens.length) return;
+      apoioAtual = ((i % pos) + pos) % pos;
+      grade.scrollTo({ left: itens[apoioAtual].offsetLeft - grade.offsetLeft, behavior: suave === false ? "auto" : "smooth" });
+      apoioMarcar();
+    }
+    function apoioMarcar() {
+      var pontos = document.getElementById("pontosApoio");
+      Array.prototype.forEach.call(pontos.children, function (b, k) { b.className = k === apoioAtual ? "ativo" : ""; });
+    }
+    function apoioMontarPontos() {
+      var grade = document.getElementById("gradeApoio"), pontos = document.getElementById("pontosApoio");
+      var n = grade.children.length, pos = apoioPosicoes();
+      grade.classList.toggle("poucos", n <= 3);
+      if (pos < 2) { pontos.className = "apoio-pontos"; pontos.innerHTML = ""; apoioAtual = 0; return; }
+      pontos.className = "apoio-pontos varios";
+      var html = "";
+      for (var i = 0; i < pos; i++) html += '<button type="button" aria-label="Posição ' + (i + 1) + '"></button>';
+      pontos.innerHTML = html;
+      Array.prototype.forEach.call(pontos.children, function (b, i) { b.addEventListener("click", function () { apoioIr(i); }); });
+      if (apoioAtual >= pos) apoioAtual = 0;
+      apoioMarcar();
+    }
     function montarApoiadores(listaBruta) {
-      var lista = (Array.isArray(listaBruta) ? listaBruta : []).slice(0, 3);
+      var lista = (Array.isArray(listaBruta) ? listaBruta : []).slice(0, 12);
       var chave = JSON.stringify(lista);
       if (chave === apoioChave) return;
       apoioChave = chave;
-      var grade = document.getElementById("gradeApoio"), pontos = document.getElementById("pontosApoio"), bloco = document.getElementById("blocoApoio"), html = "";
+      var grade = document.getElementById("gradeApoio"), bloco = document.getElementById("blocoApoio"), html = "";
       lista.forEach(function (ap) {
         if (!ap) return;
         var nome = String(ap.nome || "").trim(), logo = String(ap.logoUrl || ap.logo || "").trim(), link = String(ap.link || "").trim();
@@ -646,38 +676,30 @@
       });
       grade.innerHTML = html;
       bloco.hidden = !html;
-      var itens = grade.children;
       apoioAtual = 0;
       grade.scrollLeft = 0;
-      if (itens.length < 2) { pontos.className = "apoio-pontos"; pontos.innerHTML = ""; return; }
-      pontos.className = "apoio-pontos varios";
-      pontos.innerHTML = Array.prototype.map.call(itens, function (_, i) { return '<button type="button" aria-label="Apoiador ' + (i + 1) + '"></button>'; }).join("");
-      function marcar() { Array.prototype.forEach.call(pontos.children, function (b, i) { b.className = i === apoioAtual ? "ativo" : ""; }); }
-      function ir(i) {
-        apoioAtual = (i + itens.length) % itens.length;
-        grade.scrollTo({ left: itens[apoioAtual].offsetLeft - grade.offsetLeft, behavior: "smooth" });
-        marcar();
-      }
-      Array.prototype.forEach.call(pontos.children, function (b, i) { b.addEventListener("click", function () { ir(i); }); });
-      marcar();
+      apoioMontarPontos();
       if (apoioIniciado) return;
       apoioIniciado = true;
-      // Celular: um apoiador por vez, passando sozinho a cada 4 segundos (também dá para deslizar com o dedo)
-      var celular = window.matchMedia("(max-width: 640px)");
+      // Passa sozinho a cada 4 s quando há mais apoiadores do que cabem na tela (também dá para deslizar)
       grade.addEventListener("scroll", function () {
-        var n = grade.children.length, i = Math.round(grade.scrollLeft / Math.max(1, grade.clientWidth));
-        if (i !== apoioAtual && i >= 0 && i < n) { apoioAtual = i; Array.prototype.forEach.call(pontos.children, function (b, k) { b.className = k === apoioAtual ? "ativo" : ""; }); }
+        var itens = grade.children, melhor = 0, dist = Infinity;
+        for (var k = 0; k < itens.length; k++) {
+          var d = Math.abs((itens[k].offsetLeft - grade.offsetLeft) - grade.scrollLeft);
+          if (d < dist) { dist = d; melhor = k; }
+        }
+        melhor = Math.min(melhor, apoioPosicoes() - 1);
+        if (melhor !== apoioAtual) { apoioAtual = melhor; apoioMarcar(); }
       });
       ["touchstart", "mousedown"].forEach(function (ev) {
         grade.addEventListener(ev, function () { apoioParado = true; clearTimeout(apoioRetomar); apoioRetomar = setTimeout(function () { apoioParado = false; }, 8000); }, { passive: true });
       });
+      var aoMudarTela = function () { apoioMontarPontos(); apoioIr(0, false); };
+      if (celularApoio.addEventListener) celularApoio.addEventListener("change", aoMudarTela); else if (celularApoio.addListener) celularApoio.addListener(aoMudarTela);
       var reduzir = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
       if (!reduzir) setInterval(function () {
-        var n = grade.children.length;
-        if (n < 2 || !celular.matches || apoioParado || document.hidden) return;
-        apoioAtual = (apoioAtual + 1) % n;
-        grade.scrollTo({ left: grade.children[apoioAtual].offsetLeft - grade.offsetLeft, behavior: "smooth" });
-        Array.prototype.forEach.call(pontos.children, function (b, k) { b.className = k === apoioAtual ? "ativo" : ""; });
+        if (apoioPosicoes() < 2 || apoioParado || document.hidden) return;
+        apoioIr(apoioAtual + 1);
       }, 4000);
     }
     montarApoiadores(CFG.APOIADORES);
