@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cadastro · G7PRO - Gestão de Eventos</title>
+  <link rel="icon" type="image/png" href="../favicon.png">
+  <style>
+    :root {
+      --preto: #0f172a; --preto-2: #1e293b; --azul: #1d4ed8; --azul-claro: #dbeafe; --azul-medio: #3b82f6;
+      --cinza-1: #f1f5f9; --cinza-2: #e2e8f0; --cinza-3: #94a3b8; --cinza-4: #475569;
+      --verde: #15803d; --verde-claro: #dcfce7; --amarelo: #92400e; --amarelo-claro: #fef3c7;
+      --vermelho: #b91c1c; --vermelho-claro: #fee2e2; --raio: 10px;
+    }
+    * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, Arial, sans-serif; background: var(--cinza-1); color: var(--preto); }
+    .pagina { max-width: 760px; margin: 0 auto; padding: 14px; }
+    .barra { display: flex; justify-content: space-between; align-items: center; gap: 10px; background: var(--preto); color: #fff; padding: 10px 14px; border-radius: var(--raio); font-weight: 800; }
+    .barra a { color: #bfdbfe; text-decoration: none; font-size: .85rem; }
+    .cartao { background: #fff; border: 1px solid var(--cinza-2); border-radius: var(--raio); padding: 18px; margin-top: 14px; }
+    h1 { font-size: 1.5rem; margin: 4px 0 6px; }
+    h2 { font-size: 1.1rem; margin: 0 0 12px; }
+    h3 { font-size: .95rem; margin: 18px 0 8px; }
+    p { line-height: 1.5; }
+    .abas { display: flex; gap: 8px; margin-top: 14px; }
+    .abas button { flex: 1; }
+    .bt { display: inline-flex; justify-content: center; align-items: center; gap: 6px; padding: 12px 16px; border-radius: 10px; font-weight: 800; font-size: .95rem; cursor: pointer; border: 1px solid transparent; font-family: inherit; }
+    .bt-azul { background: var(--azul); color: #fff; }
+    .bt-azul:disabled { opacity: .55; cursor: wait; }
+    .bt-claro { background: #fff; color: var(--preto); border-color: var(--cinza-2); }
+    .bt-ativo { background: var(--preto); color: #fff; }
+    .escolha { display: grid; gap: 10px; }
+    .escolha button { text-align: left; padding: 16px; border-radius: var(--raio); border: 2px solid var(--cinza-2); background: #fff; cursor: pointer; font-family: inherit; }
+    .escolha button:hover, .escolha button:focus { border-color: var(--azul-medio); }
+    .escolha b { display: block; font-size: 1.05rem; margin-bottom: 4px; }
+    .escolha span { color: var(--cinza-4); font-size: .9rem; }
+    .grade { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+    .grade .largo { grid-column: 1 / -1; }
+    @media (max-width: 560px) { .grade { grid-template-columns: 1fr; } }
+    label { display: block; font-size: .8rem; font-weight: 800; color: var(--cinza-4); margin-bottom: 4px; text-transform: uppercase; letter-spacing: .3px; }
+    input, select { width: 100%; padding: 11px 12px; border: 1px solid var(--cinza-3); border-radius: 8px; font-size: 1rem; font-family: inherit; background: #fff; }
+    input:focus, select:focus { outline: 2px solid var(--azul-medio); border-color: transparent; }
+    .dica { font-size: .8rem; color: var(--cinza-4); margin-top: 4px; }
+    .foto { display: flex; align-items: center; gap: 12px; }
+    .foto img { width: 72px; height: 72px; object-fit: cover; border-radius: 10px; background: var(--cinza-2); border: 1px solid var(--cinza-2); }
+    .termo { border: 1px solid var(--cinza-2); border-radius: var(--raio); padding: 14px; margin-bottom: 12px; background: #fcfdff; }
+    .termo h3 { margin-top: 0; }
+    .termo p, .termo li { font-size: .9rem; line-height: 1.5; color: #1e293b; }
+    .termo ul, .termo ol { padding-left: 20px; margin: 6px 0; }
+    .caixa { text-transform: none; letter-spacing: 0; color: inherit; font-weight: 400; display: flex; gap: 10px; align-items: flex-start; padding: 12px; border-radius: 8px; background: var(--cinza-1); margin-top: 10px; cursor: pointer; }
+    .caixa input { width: 22px; height: 22px; flex: none; margin: 0; }
+    .caixa span { font-size: .92rem; line-height: 1.4; }
+    .caixa.obrig span::after { content: " (obrigatória)"; color: var(--vermelho); font-weight: 700; font-size: .8rem; }
+    .caixa.travada { opacity: .5; cursor: not-allowed; }
+    .aviso { padding: 12px 14px; border-radius: 8px; margin: 12px 0; font-size: .92rem; line-height: 1.45; }
+    .aviso-erro { background: var(--vermelho-claro); color: var(--vermelho); font-weight: 700; }
+    .aviso-ok { background: var(--verde-claro); color: var(--verde); font-weight: 700; }
+    .aviso-info { background: var(--azul-claro); color: #1e3a8a; }
+    .aviso-amarelo { background: var(--amarelo-claro); color: var(--amarelo); }
+    .passos { display: flex; gap: 6px; margin-bottom: 14px; }
+    .passos i { flex: 1; height: 6px; border-radius: 3px; background: var(--cinza-2); }
+    .passos i.feito { background: var(--azul); }
+    .acoes { display: flex; gap: 10px; justify-content: space-between; margin-top: 18px; }
+    .acoes .bt { flex: 1; }
+    .linha-atleta { border: 1px solid var(--cinza-2); border-radius: var(--raio); padding: 12px; margin-bottom: 10px; }
+    .linha-atleta .topo { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-weight: 800; }
+    .linha-atleta .topo button { background: none; border: none; color: var(--vermelho); font-weight: 800; cursor: pointer; }
+    table { width: 100%; border-collapse: collapse; font-size: .88rem; }
+    th, td { text-align: left; padding: 8px 6px; border-bottom: 1px solid var(--cinza-2); }
+    th { font-size: .75rem; text-transform: uppercase; color: var(--cinza-4); }
+    .selo { display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: .75rem; font-weight: 800; }
+    .selo-ok { background: var(--verde-claro); color: var(--verde); }
+    .selo-pend { background: var(--amarelo-claro); color: var(--amarelo); }
+    .oculto-robo { position: absolute; left: -9999px; }
+    .rodape { text-align: center; color: var(--cinza-4); font-size: .8rem; margin: 22px 0 10px; }
+  </style>
+</head>
+<body>
+<div class="pagina">
+  <div class="barra"><span>G7PRO · Cadastro</span><a href="../">← Voltar ao site</a></div>
+
+  <div class="abas" id="abasTopo">
+    <button class="bt bt-ativo" id="abaNovo" type="button">Criar cadastro</button>
+    <button class="bt bt-claro" id="abaEntrar" type="button">Já tenho cadastro</button>
+  </div>
+
+  <div id="msgGeral"></div>
+
+  <!-- ================= CRIAR CADASTRO ================= -->
+  <section id="telaNovo">
+    <div class="cartao" id="passo0">
+      <h1>Quem está se cadastrando?</h1>
+      <p>Escolha uma opção. O cadastro é feito uma vez só e vale para os próximos eventos.</p>
+      <div class="escolha">
+        <button type="button" data-tipo="PROFESSOR"><b>Sou professor</b><span>Cadastro a minha equipe e inscrevo os meus atletas.</span></button>
+        <button type="button" data-tipo="ATLETA"><b>Sou atleta (18 anos ou mais)</b><span>Faço o meu próprio cadastro.</span></button>
+        <button type="button" data-tipo="RESPONSAVEL"><b>Sou pai, mãe ou responsável</b><span>Cadastro um atleta menor de 18 anos.</span></button>
+      </div>
+    </div>
+
+    <form id="formNovo" class="cartao" hidden autocomplete="on" novalidate>
+      <div class="passos"><i></i><i></i><i></i><i></i></div>
+
+      <!-- Passo 1: dados -->
+      <div data-passo="1">
+        <h2 id="tituloDados">Seus dados</h2>
+        <div class="grade">
+          <div class="largo"><label for="nNome">Nome completo</label><input id="nNome" autocomplete="name" maxlength="80"></div>
+          <div><label for="nCpf">CPF</label><input id="nCpf" inputmode="numeric" maxlength="14" placeholder="000.000.000-00"></div>
+          <div><label for="nNasc">Data de nascimento</label><input id="nNasc" type="date"></div>
+          <div><label for="nEmail">E-mail (será o seu login)</label><input id="nEmail" type="email" autocomplete="email" maxlength="100"></div>
+          <div><label for="nTel">WhatsApp com DDD</label><input id="nTel" type="tel" autocomplete="tel" maxlength="25" placeholder="(21) 90000-0000"></div>
+          <div class="largo" data-so="PROFESSOR"><label for="nEquipe">Nome da equipe</label><input id="nEquipe" maxlength="80"></div>
+          <div class="largo" data-so="ATLETA RESPONSAVEL"><label for="nEquipeInf">Equipe / academia</label><input id="nEquipeInf" maxlength="80" placeholder="Ex.: Equipe Fictícia A"><div class="dica">Se o seu professor já tem cadastro, ele pode ligar você à equipe dele.</div></div>
+          <div class="largo" data-so="PROFESSOR">
+            <label class="caixa" style="text-transform:none;letter-spacing:0;color:inherit;font-weight:400"><input type="checkbox" id="nTambemAtleta"><span>Também vou competir como atleta</span></label>
+          </div>
+          <div data-atleta-titular><label for="nSexo">Sexo</label><select id="nSexo"><option value="">Escolha</option><option>MASCULINO</option><option>FEMININO</option></select></div>
+          <div data-atleta-titular><label for="nFaixa">Faixa</label><select id="nFaixa"></select></div>
+          <div data-atleta-titular><label for="nKg">Peso aproximado (kg)</label><input id="nKg" inputmode="decimal" maxlength="6"></div>
+          <div class="largo foto"><img id="nFotoPrev" alt=""><div><label for="nFoto">Sua foto (opcional)</label><input id="nFoto" type="file" accept="image/*"><div class="dica">Foto de rosto. Ela fica guardada de forma privada.</div></div></div>
+          <div class="largo foto" data-so="PROFESSOR"><img id="nLogoPrev" alt=""><div><label for="nLogo">Logo da equipe (opcional)</label><input id="nLogo" type="file" accept="image/*"></div></div>
+        </div>
+      </div>
+
+      <!-- Passo 2: dependente (responsável) -->
+      <div data-passo="2">
+        <h2>Dados do atleta menor de 18 anos</h2>
+        <div class="grade">
+          <div class="largo"><label for="dNome">Nome completo do atleta</label><input id="dNome" maxlength="80"></div>
+          <div><label for="dCpf">CPF do atleta</label><input id="dCpf" inputmode="numeric" maxlength="14" placeholder="000.000.000-00"></div>
+          <div><label for="dNasc">Data de nascimento</label><input id="dNasc" type="date"></div>
+          <div><label for="dSexo">Sexo</label><select id="dSexo"><option value="">Escolha</option><option>MASCULINO</option><option>FEMININO</option></select></div>
+          <div><label for="dFaixa">Faixa</label><select id="dFaixa"></select></div>
+          <div><label for="dKg">Peso aproximado (kg)</label><input id="dKg" inputmode="decimal" maxlength="6"></div>
+          <div><label for="dParentesco">Seu parentesco</label><select id="dParentesco"><option value="">Escolha</option><option>MÃE</option><option>PAI</option><option>RESPONSÁVEL LEGAL</option></select></div>
+          <div class="largo foto"><img id="dFotoPrev" alt=""><div><label for="dFoto">Foto do atleta (opcional)</label><input id="dFoto" type="file" accept="image/*"></div></div>
+        </div>
+        <div class="aviso aviso-info">Se o professor já inscreveu este atleta, use o mesmo CPF e a mesma data de nascimento: o cadastro dele passa a ficar ligado a você.</div>
+      </div>
+
+      <!-- Passo 3: termos -->
+      <div data-passo="3">
+        <h2>Termos e autorizações</h2>
+        <p class="dica" style="margin-top:-6px">Versão <span class="vTermos">v2.0</span>. Leia cada termo. Só as caixas marcadas como obrigatórias são necessárias para concluir.</p>
+        <div id="blocoTermos"></div>
+      </div>
+
+      <!-- Passo 4: senha -->
+      <div data-passo="4">
+        <h2>Crie a sua senha</h2>
+        <div class="grade">
+          <div><label for="nSenha">Senha (mínimo 6 caracteres)</label><input id="nSenha" type="password" autocomplete="new-password" maxlength="64"></div>
+          <div><label for="nSenha2">Repita a senha</label><input id="nSenha2" type="password" autocomplete="new-password" maxlength="64"></div>
+        </div>
+        <p class="dica">Para entrar depois: e-mail <b id="resumoEmail"></b> e esta senha.</p>
+        <input class="oculto-robo" id="siteWeb" tabindex="-1" autocomplete="off" aria-hidden="true">
+      </div>
+
+      <div id="msgForm"></div>
+      <div class="acoes">
+        <button type="button" class="bt bt-claro" id="btVoltar">← Voltar</button>
+        <button type="button" class="bt bt-azul" id="btAvancar">Continuar →</button>
+      </div>
+    </form>
+  </section>
+
+  <!-- ================= ENTRAR ================= -->
+  <section id="telaEntrar" hidden>
+    <form class="cartao" id="formEntrar" novalidate>
+      <h1>Entrar</h1>
+      <div class="grade">
+        <div class="largo"><label for="eEmail">E-mail</label><input id="eEmail" type="email" autocomplete="email"></div>
+        <div class="largo"><label for="eSenha">Senha</label><input id="eSenha" type="password" autocomplete="current-password"></div>
+      </div>
+      <div id="msgEntrar"></div>
+      <div class="acoes"><button class="bt bt-azul" id="btEntrar" type="submit">Entrar</button></div>
+      <p class="dica"><a href="#" id="lnkEsqueci">Esqueci a senha</a></p>
+    </form>
+    <form class="cartao" id="formEsqueci" hidden novalidate>
+      <h1>Criar uma senha nova</h1>
+      <p>Informe o e-mail do cadastro. Enviamos um código de 6 números, que vale 15 minutos.</p>
+      <div class="grade">
+        <div class="largo"><label for="rEmail">E-mail do cadastro</label><input id="rEmail" type="email" autocomplete="email"></div>
+      </div>
+      <div class="acoes"><button class="bt bt-claro" type="button" id="btVoltarEntrar">← Voltar</button><button class="bt bt-azul" type="button" id="btPedirCodigo">Enviar código</button></div>
+      <div id="blocoCodigo" hidden>
+        <div class="grade" style="margin-top:16px">
+          <div class="largo"><label for="rCodigo">Código recebido</label><input id="rCodigo" inputmode="numeric" maxlength="6" autocomplete="one-time-code"></div>
+          <div><label for="rSenha">Senha nova</label><input id="rSenha" type="password" autocomplete="new-password" maxlength="64"></div>
+          <div><label for="rSenha2">Repita a senha nova</label><input id="rSenha2" type="password" autocomplete="new-password" maxlength="64"></div>
+        </div>
+        <div class="acoes"><button class="bt bt-azul" type="button" id="btRedefinir">Salvar senha nova</button></div>
+      </div>
+      <div id="msgEsqueci"></div>
+      <p class="dica">O e-mail não chegou? Confira a caixa de spam ou peça à organização uma senha provisória.</p>
+    </form>
+  </section>
+
+  <!-- ================= PAINEL ================= -->
+  <section id="telaPainel" hidden>
+    <div class="cartao">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:10px">
+        <div><h1 id="pNome"></h1><div class="dica" id="pInfo"></div></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end"><button class="bt bt-claro" id="btAbrirSenha" type="button">Trocar senha</button><button class="bt bt-claro" id="btSair" type="button">Sair</button></div>
+      </div>
+    </div>
+    <div id="msgPainel"></div>
+    <div class="cartao" id="pSenha" hidden>
+      <h2>Trocar a senha</h2>
+      <div class="grade">
+        <div class="largo"><label for="tAtual">Senha atual</label><input id="tAtual" type="password" autocomplete="current-password" maxlength="64"></div>
+        <div><label for="tNova">Senha nova</label><input id="tNova" type="password" autocomplete="new-password" maxlength="64"></div>
+        <div><label for="tNova2">Repita a senha nova</label><input id="tNova2" type="password" autocomplete="new-password" maxlength="64"></div>
+      </div>
+      <div class="acoes"><button class="bt bt-claro" type="button" id="btCancelarSenha">Cancelar</button><button class="bt bt-azul" type="button" id="btSalvarSenha">Salvar senha</button></div>
+    </div>
+    <div class="cartao" id="pMinhasAut" hidden>
+      <h2>Minhas autorizações</h2>
+      <div id="pMinhasAutCaixas"></div>
+      <div class="acoes"><button class="bt bt-azul" type="button" id="btSalvarMinhas">Salvar autorizações</button></div>
+    </div>
+    <div class="cartao" id="pDependentes" hidden>
+      <h2>Atletas sob a minha responsabilidade</h2>
+      <div id="pListaDep"></div>
+    </div>
+    <div class="cartao" id="pProfessor" hidden>
+      <h2>Minha equipe: <span id="pEquipeNome"></span></h2>
+      <div id="pListaAlunos"></div>
+      <h3>Inscrever atletas</h3>
+      <p class="dica">Inclua um ou mais atletas. As autorizações de imagem ficam como "não autorizado" até o próprio atleta, ou o responsável do menor, decidir no cadastro dele.</p>
+      <div id="pNovosAtletas"></div>
+      <button class="bt bt-claro" type="button" id="btMaisAtleta">+ Incluir atleta</button>
+      <label class="caixa obrig" style="text-transform:none;letter-spacing:0;color:inherit;font-weight:400"><input type="checkbox" id="pA3"><span id="pA3Texto"></span></label>
+      <div class="acoes"><button class="bt bt-azul" type="button" id="btEnviarAtletas">Enviar atletas</button></div>
+    </div>
+  </section>
+
+  <div class="rodape">G7PRO - Gestão de Eventos · TBSolutions</div>
+</div>
+
+<script src="../config.js"></script>
+<script src="../visitas.js" defer></script>
+<script>
+(function () {
+  "use strict";
+  var CFG = window.G7PRO_CONFIG || {};
+  var ORG = CFG.ORGANIZADOR || "o organizador do evento";
+  var FAIXAS = ["BRANCA", "CINZA E BRANCA", "CINZA", "CINZA E PRETA", "AMARELA E BRANCA", "AMARELA", "AMARELA E PRETA",
+    "LARANJA E BRANCA", "LARANJA", "LARANJA E PRETA", "VERDE E BRANCA", "VERDE", "VERDE E PRETA", "AZUL", "ROXA", "MARROM", "PRETA", "CORAL", "VERMELHA"];
+  var CHAVE_SESSAO = "g7pro_cadastro_sessao";
+  var $ = function (id) { return document.getElementById(id); };
+  var estado = { tipo: "", passo: 1, fotos: {} };
+
+  // ---------------- conversa com o sistema ----------------
+  function api(acao, dados) {
+    var url = String(CFG.URL_API_CADASTRO || CFG.URL_API || "").split("#")[0].trim();
+    if (!url) return Promise.reject(new Error("Configure o link do sistema no arquivo config.js."));
+    var corpo = Object.assign({ acao: acao }, dados || {});
+    return fetch(url, { method: "POST", body: JSON.stringify(corpo), redirect: "follow" })
+      .then(function (r) { return r.text(); })
+      .then(function (t) {
+        var j; try { j = JSON.parse(t); } catch (e) { throw new Error("O sistema não respondeu como esperado. Tente de novo."); }
+        if (!j.sucesso) throw new Error(j.mensagem || "Não foi possível concluir.");
+        return j;
+      }, function () { throw new Error("Sem conexão com o sistema. Confira a internet e tente de novo."); });
+  }
+  function msg(alvo, texto, tipo) {
+    $(alvo).innerHTML = texto ? '<div class="aviso aviso-' + (tipo || "erro") + '"></div>' : "";
+    if (texto) { $(alvo).firstChild.textContent = texto; $(alvo).scrollIntoView({ behavior: "smooth", block: "center" }); }
+  }
+  function esc(s) { return String(s === undefined || s === null ? "" : s).replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+
+  // ---------------- máscaras e validações ----------------
+  function mascaraCpf(el) {
+    el.addEventListener("input", function () {
+      var d = el.value.replace(/\D/g, "").slice(0, 11), o = d;
+      if (d.length > 9) o = d.slice(0, 3) + "." + d.slice(3, 6) + "." + d.slice(6, 9) + "-" + d.slice(9);
+      else if (d.length > 6) o = d.slice(0, 3) + "." + d.slice(3, 6) + "." + d.slice(6);
+      else if (d.length > 3) o = d.slice(0, 3) + "." + d.slice(3);
+      el.value = o;
+    });
+  }
+  function cpfValido(c) {
+    c = String(c).replace(/\D/g, "");
+    if (c.length !== 11 || /^(\d)\1{10}$/.test(c)) return false;
+    for (var t = 9; t < 11; t++) {
+      var s = 0; for (var i = 0; i < t; i++) s += Number(c[i]) * (t + 1 - i);
+      if (((10 * s) % 11) % 10 !== Number(c[t])) return false;
+    }
+    return true;
+  }
+  function idade(iso) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(iso || "")) return -1;
+    var p = iso.split("-").map(Number), h = new Date(), i = h.getFullYear() - p[0];
+    if (h.getMonth() + 1 < p[1] || (h.getMonth() + 1 === p[1] && h.getDate() < p[2])) i--;
+    return i;
+  }
+  ["nCpf", "dCpf"].forEach(function (id) { mascaraCpf($(id)); });
+  ["nFaixa", "dFaixa"].forEach(function (id) {
+    $(id).innerHTML = '<option value="">Escolha</option>' + FAIXAS.map(function (f) { return "<option>" + f + "</option>"; }).join("");
+  });
+
+  // ---------------- fotos: reduzidas no aparelho ----------------
+  function prepararFoto(inputId, prevId, chave, lado) {
+    $(inputId).addEventListener("change", function () {
+      var arq = this.files && this.files[0];
+      if (!arq) return;
+      var leitor = new FileReader();
+      leitor.onload = function () {
+        var img = new Image();
+        img.onload = function () {
+          var max = lado || 480, esc = Math.min(1, max / Math.max(img.width, img.height));
+          var c = document.createElement("canvas");
+          c.width = Math.round(img.width * esc); c.height = Math.round(img.height * esc);
+          c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+          var url = c.toDataURL("image/jpeg", 0.82);
+          estado.fotos[chave] = url; $(prevId).src = url;
+        };
+        img.onerror = function () { msg("msgForm", "Não consegui abrir esta imagem. Tente outra."); };
+        img.src = leitor.result;
+      };
+      leitor.readAsDataURL(arq);
+    });
+  }
+  prepararFoto("nFoto", "nFotoPrev", "foto");
+  prepararFoto("nLogo", "nLogoPrev", "logo", 400);
+  prepararFoto("dFoto", "dFotoPrev", "fotoDependente");
+
+  // ---------------- termos (texto aberto na tela) ----------------
+  function textosTermos(paraMenor) {
+    var M = !!paraMenor;
+    return [
+      { id: "doc1", titulo: "1. Termo de inscrição e uso dos dados", html:
+        "<p><b>Quem cuida dos dados:</b> " + esc(ORG) + " é o controlador (decide para que os dados servem). O G7PRO – Gestão de Eventos, da TBSolutions, é o operador: guarda e processa os dados só para executar o evento.</p>" +
+        "<p><b>Dados coletados:</b> nome, CPF, data de nascimento, sexo, faixa, peso, equipe, contato e, se enviada, foto. Do responsável do menor: nome, CPF, parentesco e contato. No evento: presença, pesagem, lutas, resultados e medalhas.</p>" +
+        "<p><b>Para que servem:</b> inscrição, categorias, chaves, cronograma, placar, resultados, pódio, avisos do evento e atendimento médico. O CPF evita inscrição repetida e confirma a idade.</p>" +
+        "<p><b>O que fica público:</b> nome, equipe, faixa, categoria, chave, horário e resultado (site, telões e placar). CPF, telefone, e-mail, data de nascimento completa e dados do responsável <b>nunca</b> são publicados.</p>" +
+        "<p><b>Menores de 18 anos:</b> só com o aceite do pai, da mãe ou do responsável legal. Os dados do menor são tratados no melhor interesse dele, sem publicidade direcionada.</p>" +
+        "<p><b>Compartilhamento:</b> só com quem trabalha no evento e precisa (coordenação, arbitragem, mesários, equipe médica, professor) e com autoridades quando a lei exigir. Os dados não são vendidos nem cedidos.</p>" +
+        "<p><b>Seus direitos:</b> ver, corrigir, pedir exclusão do que não for necessário, retirar autorizações e reclamar à ANPD. Acesso só com senha; cada mudança fica registrada.</p>",
+        caixas: [{ cx: "A1", obrig: true, txt: paraMenor ? "Sou pai, mãe ou responsável legal do atleta, li e concordo com o Termo de inscrição e uso dos dados (v2.0)." : "Li e concordo com o Termo de inscrição e uso dos dados (v2.0)." },
+                 { cx: "A2", obrig: true, soAtleta: true, txt: M ? "Declaro que o atleta está apto(a) à prática esportiva e conhece os riscos de uma competição de luta." : "Declaro que estou apto(a) à prática esportiva e conheço os riscos de uma competição de luta." },
+                 { cx: "C2", soAtleta: true, txt: M ? "Autorizo mostrar a foto de identificação do atleta no placar e no telão do evento." : "Autorizo mostrar a minha foto de identificação no placar e no telão do evento." }] },
+      { id: "doc2", soAtleta: true, titulo: "2. Gravação das lutas para fins de arbitragem", html:
+        "<p>Em eventos com revisão por vídeo (VAR), as lutas podem ser filmadas <b>só</b> para a arbitragem revisar lances e julgar recursos. A gravação é vista apenas pela arbitragem, pela coordenação técnica e, em recurso, pelos envolvidos. <b>Não é publicada</b>, não vai para redes sociais nem para o site e não serve de divulgação. Fica guardada pelo prazo definido pelo organizador e depois é apagada.</p>",
+        caixas: [{ cx: "B1", soAtleta: true, txt: M ? "Autorizo a gravação das lutas do atleta só para revisão da arbitragem (v2.0)." : "Autorizo a gravação das minhas lutas só para revisão da arbitragem (v2.0)." }] },
+      { id: "doc3", soAtleta: true, titulo: "3. Imagem para divulgação (opcional)", html:
+        "<p>Autorização dada a <b>" + esc(ORG) + "</b> (e ao patrocinador do evento, se houver), <b>não</b> ao G7PRO, que não usa imagem de atletas. Permite usar, sem pagamento, fotos e vídeos feitos no evento em redes sociais, site e material de divulgação <b>do próprio evento</b>. Não permite venda da imagem, propaganda de produto nem uso por terceiros ou em outros sites. Quem responde pelo uso é o organizador (ou o patrocinador).</p>" +
+        "<p>Atleta com contrato de patrocínio ou de imagem deve informar abaixo: a divulgação fica bloqueada até o organizador conferir. " + (paraMenor ? "<b>Menor de 18 anos:</b> só o responsável autoriza; a imagem nunca aparece com dados que identifiquem o menor fora do evento. " : "") + "A autorização pode ser retirada a qualquer momento neste cadastro.</p>",
+        caixas: [{ cx: "C0", soAtleta: true, txt: (paraMenor ? "O atleta tem" : "Tenho") + " contrato de patrocínio ou de imagem que limita o uso da imagem." , detalhe: true },
+                 { cx: "C1", soAtleta: true, txt: "Autorizo " + ORG + (M ? " a usar a imagem do atleta" : " a usar a minha imagem") + " na divulgação deste evento (v2.0)." }] },
+      { id: "doc4", titulo: "4. Novidades (opcional)", html:
+        "<p>Mensagens por e-mail ou WhatsApp. Podem ser canceladas a qualquer momento." + (paraMenor ? " As mensagens vão só para o responsável." : "") + "</p>",
+        caixas: [{ cx: "D1", txt: "Quero receber novidades de " + ORG + "." }, { cx: "D2", txt: "Quero receber novidades do G7PRO." }] }
+    ];
+  }
+  function montarCaixas(alvoEl, ehAtleta, paraMenor, prefixo, atuais, semObrigatorias) {
+    prefixo = prefixo || "cx";
+    var html = "";
+    textosTermos(paraMenor).forEach(function (doc) {
+      if (doc.soAtleta && !ehAtleta) return;
+      if (doc.id === "doc4" && paraMenor && semObrigatorias) return; // novidades vão só para o responsável
+      var caixas = doc.caixas.filter(function (c) { return (!c.soAtleta || ehAtleta) && !(semObrigatorias && c.obrig); });
+      if (!caixas.length) return;
+      html += '<div class="termo"><h3>' + esc(doc.titulo) + "</h3>" + (semObrigatorias ? "" : doc.html);
+      caixas.forEach(function (c) {
+        var marcado = atuais && atuais[c.cx] && atuais[c.cx].resposta;
+        html += '<label class="caixa' + (c.obrig ? " obrig" : "") + '"><input type="checkbox" data-cx="' + c.cx + '" id="' + prefixo + c.cx + '"' + (marcado ? " checked" : "") + "><span>" + esc(c.txt) + "</span></label>";
+        if (c.detalhe) html += '<div style="margin:8px 0 0 32px" hidden data-detalhe="' + prefixo + '"><label>Qual patrocinador ou contrato?</label><input maxlength="200" id="' + prefixo + 'Detalhe" value="' + esc(atuais && atuais.C0 && atuais.C0.detalhe) + '"></div>';
+      });
+      html += "</div>";
+    });
+    alvoEl.innerHTML = html;
+    var c0 = alvoEl.querySelector('[data-cx="C0"]'), c1 = alvoEl.querySelector('[data-cx="C1"]');
+    function regraC0() {
+      if (!c0 || !c1) return;
+      var det = alvoEl.querySelector('[data-detalhe="' + prefixo + '"]');
+      if (det) det.hidden = !c0.checked;
+      c1.disabled = c0.checked; if (c0.checked) c1.checked = false;
+      c1.closest(".caixa").classList.toggle("travada", c0.checked);
+    }
+    if (c0) { c0.addEventListener("change", regraC0); regraC0(); }
+  }
+  function lerCaixas(alvoEl) {
+    var r = {};
+    alvoEl.querySelectorAll("input[data-cx]").forEach(function (i) { r[i.getAttribute("data-cx")] = i.checked; });
+    return r;
+  }
+
+  // ---------------- assistente de cadastro ----------------
+  function passosDoTipo() { return estado.tipo === "RESPONSAVEL" ? [1, 2, 3, 4] : [1, 3, 4]; }
+  function titularAtleta() { return estado.tipo === "ATLETA" || (estado.tipo === "PROFESSOR" && $("nTambemAtleta").checked); }
+  function mostrarPasso() {
+    var lista = passosDoTipo(), pos = lista.indexOf(estado.passo);
+    document.querySelectorAll("[data-passo]").forEach(function (el) { el.hidden = Number(el.getAttribute("data-passo")) !== estado.passo; });
+    var barras = document.querySelectorAll(".passos i");
+    barras.forEach(function (b, i) { b.hidden = i >= lista.length; b.classList.toggle("feito", i <= pos); });
+    document.querySelectorAll("[data-so]").forEach(function (el) { el.hidden = el.getAttribute("data-so").split(" ").indexOf(estado.tipo) === -1; });
+    document.querySelectorAll("[data-atleta-titular]").forEach(function (el) { el.hidden = !titularAtleta(); });
+    $("tituloDados").textContent = estado.tipo === "RESPONSAVEL" ? "Seus dados (responsável)" : "Seus dados";
+    $("btAvancar").textContent = pos === lista.length - 1 ? "Concluir cadastro" : "Continuar →";
+    if (estado.passo === 3) montarCaixas($("blocoTermos"), titularAtleta() || estado.tipo === "RESPONSAVEL", estado.tipo === "RESPONSAVEL", "cx");
+    if (estado.passo === 4) $("resumoEmail").textContent = $("nEmail").value.trim();
+    msg("msgForm", "");
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
+  $("nTambemAtleta").addEventListener("change", mostrarPasso);
+  document.querySelectorAll("#passo0 [data-tipo]").forEach(function (b) {
+    b.addEventListener("click", function () {
+      estado.tipo = b.getAttribute("data-tipo"); estado.passo = 1;
+      $("passo0").hidden = true; $("formNovo").hidden = false; mostrarPasso();
+    });
+  });
+  function validarPasso(n) {
+    if (n === 1) {
+      if ($("nNome").value.trim().split(/\s+/).length < 2) return "Informe nome e sobrenome.";
+      if (!cpfValido($("nCpf").value)) return "CPF inválido. Confira os números.";
+      var i = idade($("nNasc").value);
+      if (i < 0) return "Informe a data de nascimento.";
+      if (i < 18) return estado.tipo === "ATLETA" ? "Menor de 18 anos: o cadastro é feito pelo pai, mãe ou responsável. Volte e escolha \"Sou pai, mãe ou responsável\"." : "O titular do cadastro precisa ter 18 anos ou mais.";
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test($("nEmail").value.trim())) return "Informe um e-mail válido.";
+      if ($("nTel").value.replace(/\D/g, "").length < 10) return "Informe um WhatsApp com DDD.";
+      if (estado.tipo === "PROFESSOR" && $("nEquipe").value.trim().length < 2) return "Informe o nome da equipe.";
+      if (titularAtleta() && (!$("nSexo").value || !$("nFaixa").value)) return "Informe o sexo e a faixa.";
+    }
+    if (n === 2) {
+      if ($("dNome").value.trim().split(/\s+/).length < 2) return "Informe nome e sobrenome do atleta.";
+      if (!cpfValido($("dCpf").value)) return "CPF do atleta inválido. Confira os números.";
+      if ($("dCpf").value.replace(/\D/g, "") === $("nCpf").value.replace(/\D/g, "")) return "O CPF do atleta não pode ser igual ao seu.";
+      var j = idade($("dNasc").value);
+      if (j < 0) return "Informe a data de nascimento do atleta.";
+      if (j >= 18) return "O atleta tem 18 anos ou mais: ele mesmo faz o cadastro.";
+      if (!$("dSexo").value || !$("dFaixa").value) return "Informe o sexo e a faixa do atleta.";
+      if (!$("dParentesco").value) return "Informe o seu parentesco com o atleta.";
+    }
+    if (n === 3) {
+      var r = lerCaixas($("blocoTermos"));
+      if (!r.A1) return "Marque a caixa obrigatória do Termo de inscrição para continuar.";
+      if ("A2" in r && !r.A2) return "Marque a declaração de aptidão física para continuar.";
+    }
+    if (n === 4) {
+      if ($("nSenha").value.length < 6) return "A senha precisa ter pelo menos 6 caracteres.";
+      if ($("nSenha").value !== $("nSenha2").value) return "As duas senhas não são iguais.";
+    }
+    return "";
+  }
+  $("btVoltar").addEventListener("click", function () {
+    var lista = passosDoTipo(), pos = lista.indexOf(estado.passo);
+    if (pos <= 0) { $("formNovo").hidden = true; $("passo0").hidden = false; return; }
+    estado.respostas = estado.passo === 3 ? lerCaixas($("blocoTermos")) : estado.respostas;
+    estado.passo = lista[pos - 1]; mostrarPasso();
+  });
+  $("btAvancar").addEventListener("click", function () {
+    var erro = validarPasso(estado.passo);
+    if (erro) return msg("msgForm", erro);
+    if (estado.passo === 3) { estado.respostas = lerCaixas($("blocoTermos")); var d = $("cxDetalhe"); estado.detalheC0 = d ? d.value : ""; }
+    var lista = passosDoTipo(), pos = lista.indexOf(estado.passo);
+    if (pos < lista.length - 1) { estado.passo = lista[pos + 1]; return mostrarPasso(); }
+    enviarCadastro();
+  });
+  function enviarCadastro() {
+    var bt = $("btAvancar"); bt.disabled = true; bt.textContent = "Enviando...";
+    var dados = {
+      tipo: estado.tipo, site_web: $("siteWeb").value,
+      pessoa: { nome: $("nNome").value, cpf: $("nCpf").value, nasc: $("nNasc").value, email: $("nEmail").value, tel: $("nTel").value,
+        sexo: $("nSexo").value, faixa: $("nFaixa").value, kg: $("nKg").value },
+      tambemAtleta: $("nTambemAtleta").checked, equipe: $("nEquipe").value, equipeInformada: $("nEquipeInf").value,
+      senha: $("nSenha").value, senha2: $("nSenha2").value,
+      foto: estado.fotos.foto || "", logo: estado.tipo === "PROFESSOR" ? (estado.fotos.logo || "") : "",
+      respostas: estado.respostas, detalheC0: estado.detalheC0 || ""
+    };
+    if (estado.tipo === "RESPONSAVEL") {
+      dados.dependente = { nome: $("dNome").value, cpf: $("dCpf").value, nasc: $("dNasc").value, sexo: $("dSexo").value, faixa: $("dFaixa").value, kg: $("dKg").value };
+      dados.parentesco = $("dParentesco").value; dados.fotoDependente = estado.fotos.fotoDependente || "";
+    }
+    api("cadastrar", dados).then(function (r) {
+      guardarSessao(r.token);
+      msg("msgGeral", r.mensagem || "Cadastro concluído!", "ok");
+      abrirPainel();
+    }).catch(function (e) {
+      msg("msgForm", e.message);
+    }).finally(function () { bt.disabled = false; bt.textContent = "Concluir cadastro"; });
+  }
+
+  // ---------------- sessão ----------------
+  function guardarSessao(t) { try { sessionStorage.setItem(CHAVE_SESSAO, t); } catch (e) {} estado.token = t; }
+  function lerSessao() { try { return sessionStorage.getItem(CHAVE_SESSAO) || ""; } catch (e) { return estado.token || ""; } }
+  function limparSessao() { try { sessionStorage.removeItem(CHAVE_SESSAO); } catch (e) {} estado.token = ""; }
+
+  function mostrarTela(qual) {
+    $("telaNovo").hidden = qual !== "novo"; $("telaEntrar").hidden = qual !== "entrar"; $("telaPainel").hidden = qual !== "painel";
+    $("abasTopo").hidden = qual === "painel";
+    $("abaNovo").className = "bt " + (qual === "novo" ? "bt-ativo" : "bt-claro");
+    $("abaEntrar").className = "bt " + (qual === "entrar" ? "bt-ativo" : "bt-claro");
+  }
+  $("abaNovo").addEventListener("click", function () { msg("msgGeral", ""); mostrarTela("novo"); });
+  $("abaEntrar").addEventListener("click", function () { msg("msgGeral", ""); mostrarTela("entrar"); });
+  $("formEntrar").addEventListener("submit", function (ev) {
+    ev.preventDefault();
+    var bt = $("btEntrar"); bt.disabled = true; msg("msgEntrar", "");
+    api("entrar", { email: $("eEmail").value, senha: $("eSenha").value })
+      .then(function (r) { guardarSessao(r.token); msg("msgGeral", ""); abrirPainel(); })
+      .catch(function (e) { msg("msgEntrar", e.message); })
+      .finally(function () { bt.disabled = false; });
+  });
+  $("btSair").addEventListener("click", function () { api("sair", { token: lerSessao() }).catch(function () {}); limparSessao(); msg("msgGeral", ""); mostrarTela("entrar"); });
+
+  // ---------------- esqueci a senha ----------------
+  $("lnkEsqueci").addEventListener("click", function (ev) {
+    ev.preventDefault(); $("formEntrar").hidden = true; $("formEsqueci").hidden = false;
+    $("rEmail").value = $("eEmail").value; msg("msgEsqueci", "");
+  });
+  $("btVoltarEntrar").addEventListener("click", function () { $("formEsqueci").hidden = true; $("formEntrar").hidden = false; });
+  $("btPedirCodigo").addEventListener("click", function () {
+    var bt = this; bt.disabled = true; msg("msgEsqueci", "");
+    api("pedirCodigoSenha", { email: $("rEmail").value })
+      .then(function (r) { msg("msgEsqueci", r.mensagem, "info"); $("blocoCodigo").hidden = false; bt.textContent = "Enviar outro código"; })
+      .catch(function (e) { msg("msgEsqueci", e.message); })
+      .finally(function () { bt.disabled = false; });
+  });
+  $("btRedefinir").addEventListener("click", function () {
+    if ($("rSenha").value.length < 6) return msg("msgEsqueci", "A senha precisa ter pelo menos 6 caracteres.");
+    if ($("rSenha").value !== $("rSenha2").value) return msg("msgEsqueci", "As duas senhas não são iguais.");
+    var bt = this; bt.disabled = true;
+    api("redefinirSenhaComCodigo", { email: $("rEmail").value, codigo: $("rCodigo").value, senhaNova: $("rSenha").value, senhaNova2: $("rSenha2").value })
+      .then(function (r) { guardarSessao(r.token); $("formEsqueci").hidden = true; $("formEntrar").hidden = false; msg("msgGeral", r.mensagem, "ok"); abrirPainel(); })
+      .catch(function (e) { msg("msgEsqueci", e.message); })
+      .finally(function () { bt.disabled = false; });
+  });
+
+  // ---------------- trocar senha ----------------
+  $("btAbrirSenha").addEventListener("click", function () { $("pSenha").hidden = false; $("tAtual").focus(); });
+  $("btCancelarSenha").addEventListener("click", function () { $("pSenha").hidden = true; });
+  $("btSalvarSenha").addEventListener("click", function () {
+    if ($("tNova").value.length < 6) return msg("msgPainel", "A senha nova precisa ter pelo menos 6 caracteres.");
+    if ($("tNova").value !== $("tNova2").value) return msg("msgPainel", "As duas senhas novas não são iguais.");
+    var bt = this; bt.disabled = true;
+    api("trocarSenha", { token: lerSessao(), senhaAtual: $("tAtual").value, senhaNova: $("tNova").value, senhaNova2: $("tNova2").value })
+      .then(function (r) { $("pSenha").hidden = true; ["tAtual", "tNova", "tNova2"].forEach(function (id) { $(id).value = ""; }); msg("msgPainel", r.mensagem, "ok"); })
+      .catch(function (e) { msg("msgPainel", e.message); })
+      .finally(function () { bt.disabled = false; });
+  });
+
+  // ---------------- painel ----------------
+  function abrirPainel() {
+    mostrarTela("painel");
+    $("pNome").textContent = "Carregando...";
+    api("meusDados", { token: lerSessao() }).then(montarPainel).catch(function (e) {
+      limparSessao(); mostrarTela("entrar"); msg("msgEntrar", e.message);
+    });
+  }
+  function montarPainel(d) {
+    estado.dados = d;
+    $("pNome").textContent = d.eu.nome;
+    $("pInfo").textContent = "CPF " + d.eu.cpf + " · " + d.papeis.map(function (p) { return { PROFESSOR: "Professor", ATLETA: "Atleta", RESPONSAVEL: "Responsável" }[p] || p; }).join(" · ");
+    $("pMinhasAut").hidden = !(d.souAtleta && d.eu.idade >= 18);
+    if (!$("pMinhasAut").hidden) montarCaixas($("pMinhasAutCaixas"), true, false, "mi", d.autorizacoes, true);
+    // dependentes
+    $("pDependentes").hidden = !d.dependentes.length;
+    $("pListaDep").innerHTML = d.dependentes.map(function (dep, i) {
+      return '<div class="linha-atleta"><div class="topo"><span>' + esc(dep.nome) + '</span><span class="dica">' + esc(dep.faixa) + " · " + dep.idade + ' anos</span></div>' +
+        '<div id="depCx' + i + '"></div><div class="acoes"><button class="bt bt-azul" type="button" data-dep="' + i + '">Salvar autorizações de ' + esc(dep.nome.split(" ")[0]) + "</button></div></div>";
+    }).join("");
+    d.dependentes.forEach(function (dep, i) { montarCaixas($("depCx" + i), true, true, "dep" + i, dep.autorizacoes, true); });
+    $("pListaDep").querySelectorAll("[data-dep]").forEach(function (b) {
+      b.addEventListener("click", function () {
+        var i = Number(b.getAttribute("data-dep")), dep = d.dependentes[i], det = $("dep" + i + "Detalhe");
+        salvarAutorizacoes(dep.id, lerCaixas($("depCx" + i)), det ? det.value : "", b);
+      });
+    });
+    // professor
+    var ehProf = d.papeis.indexOf("PROFESSOR") !== -1;
+    $("pProfessor").hidden = !ehProf;
+    if (ehProf) {
+      $("pEquipeNome").textContent = d.equipe ? d.equipe.nome : "";
+      $("pA3Texto").textContent = "Declaro que os atletas que estou inscrevendo, ou os responsáveis deles (menores de 18 anos), concordaram com a inscrição.";
+      $("pListaAlunos").innerHTML = d.alunos.length ? "<table><thead><tr><th>Atleta</th><th>Faixa</th><th>Idade</th><th>Autorizações</th></tr></thead><tbody>" +
+        d.alunos.map(function (a) {
+          return "<tr><td>" + esc(a.nome) + "</td><td>" + esc(a.faixa) + "</td><td>" + a.idade + "</td><td>" +
+            (a.autorizacoesRespondidas ? '<span class="selo selo-ok">respondidas</span>' : '<span class="selo selo-pend">aguardando ' + (a.idade < 18 ? "responsável" : "atleta") + "</span>") + "</td></tr>";
+        }).join("") + "</tbody></table>" : '<p class="dica">Nenhum atleta inscrito ainda.</p>';
+      $("pNovosAtletas").innerHTML = ""; adicionarLinhaAtleta();
+    }
+  }
+  function salvarAutorizacoes(idAtleta, respostas, detalhe, bt) {
+    bt.disabled = true;
+    api("salvarAutorizacoes", { token: lerSessao(), idAtleta: idAtleta, respostas: respostas, detalheC0: detalhe })
+      .then(function (r) { msg("msgPainel", r.mensagem, "ok"); })
+      .catch(function (e) { msg("msgPainel", e.message); })
+      .finally(function () { bt.disabled = false; });
+  }
+  $("btSalvarMinhas").addEventListener("click", function () {
+    var det = $("miDetalhe");
+    salvarAutorizacoes(estado.dados.eu.id, lerCaixas($("pMinhasAutCaixas")), det ? det.value : "", this);
+  });
+
+  var contLinha = 0;
+  function adicionarLinhaAtleta() {
+    var n = ++contLinha, div = document.createElement("div");
+    div.className = "linha-atleta"; div.setAttribute("data-linha", n);
+    div.innerHTML = '<div class="topo"><span>Atleta</span><button type="button">remover</button></div><div class="grade">' +
+      '<div class="largo"><label>Nome completo</label><input data-c="nome" maxlength="80"></div>' +
+      '<div><label>CPF</label><input data-c="cpf" inputmode="numeric" maxlength="14" placeholder="000.000.000-00"></div>' +
+      '<div><label>Data de nascimento</label><input data-c="nasc" type="date"></div>' +
+      '<div><label>Sexo</label><select data-c="sexo"><option value="">Escolha</option><option>MASCULINO</option><option>FEMININO</option></select></div>' +
+      '<div><label>Faixa</label><select data-c="faixa"><option value="">Escolha</option>' + FAIXAS.map(function (f) { return "<option>" + f + "</option>"; }).join("") + "</select></div>" +
+      '<div><label>Peso aproximado (kg)</label><input data-c="kg" inputmode="decimal" maxlength="6"></div></div>';
+    div.querySelector(".topo button").addEventListener("click", function () { div.remove(); });
+    mascaraCpf(div.querySelector('[data-c="cpf"]'));
+    $("pNovosAtletas").appendChild(div);
+  }
+  $("btMaisAtleta").addEventListener("click", adicionarLinhaAtleta);
+  $("btEnviarAtletas").addEventListener("click", function () {
+    var bt = this, lista = [], erro = "";
+    $("pNovosAtletas").querySelectorAll(".linha-atleta").forEach(function (div, i) {
+      var a = {}; div.querySelectorAll("[data-c]").forEach(function (el) { a[el.getAttribute("data-c")] = el.value.trim(); });
+      if (!a.nome && !a.cpf) return;
+      if (!erro && a.nome.split(/\s+/).length < 2) erro = "Atleta " + (i + 1) + ": informe nome e sobrenome.";
+      if (!erro && !cpfValido(a.cpf)) erro = "Atleta " + (i + 1) + ": CPF inválido.";
+      if (!erro && idade(a.nasc) < 3) erro = "Atleta " + (i + 1) + ": confira a data de nascimento.";
+      if (!erro && (!a.sexo || !a.faixa)) erro = "Atleta " + (i + 1) + ": informe sexo e faixa.";
+      lista.push(a);
+    });
+    if (!erro && !lista.length) erro = "Inclua pelo menos um atleta.";
+    if (!erro && !$("pA3").checked) erro = "Marque a declaração do professor para enviar.";
+    if (erro) return msg("msgPainel", erro);
+    bt.disabled = true; bt.textContent = "Enviando...";
+    api("adicionarAtletas", { token: lerSessao(), atletas: lista, declaracaoA3: true })
+      .then(function (r) { $("pA3").checked = false; msg("msgPainel", r.mensagem, "ok"); return api("meusDados", { token: lerSessao() }).then(montarPainel); })
+      .catch(function (e) { msg("msgPainel", e.message); })
+      .finally(function () { bt.disabled = false; bt.textContent = "Enviar atletas"; });
+  });
+
+  // ---------------- início ----------------
+  if (lerSessao()) abrirPainel(); else mostrarTela("novo");
+})();
+</script>
+</body>
+</html>
