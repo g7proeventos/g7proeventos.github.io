@@ -135,7 +135,7 @@
       <nav>
         <a href="#como-funciona">Como funciona</a>
         <a href="#eventos">Eventos</a>
-        <a href="eventos-finalizados/">Eventos finalizados</a>
+        <a href="#torneios-finalizados">Torneios finalizados</a>
         <a href="#recursos">O sistema</a>
         <a href="#organizadores">Organizadores</a>
         <a href="cadastro/"><b>Cadastre-se</b></a>
@@ -150,8 +150,7 @@
         <h1>Do tatame ao pódio,<br><span>tudo em tempo real.</span></h1>
         <p>O G7PRO organiza eventos e campeonatos de luta de ponta a ponta: inscrições, chaves, placar eletrônico e pódio em um só sistema.</p>
         <div class="botoes">
-          <a class="bt" href="cadastro/" style="background:#16a34a;color:#fff">📝 Cadastre-se</a>
-        <a class="bt bt-azul" href="evento/">🥋 Acompanhar o evento</a>
+          <a class="bt bt-azul" href="cadastro/">📝 Cadastre-se</a>
           <a class="bt bt-claro" href="#como-funciona">▶️ Ver como funciona</a>
         </div>
       </div>
@@ -172,9 +171,17 @@
   <section class="bloco" id="eventos" style="padding-top:0">
     <div class="container">
       <p class="rotulo">Eventos</p>
-      <h2>Evento em destaque</h2>
-      <div class="botoes" style="margin:0 0 16px"><a class="bt bt-contorno" href="eventos-finalizados/">🏆 Eventos finalizados</a></div>
-      <div class="evento" id="cardEvento">
+      <h2>Eventos em destaque</h2>
+      
+      <div class="evento" style="border-left-color:#16a34a">
+        <div class="evento-info">
+          <span class="selo">Em breve</span>
+          <h3>Nova competição a caminho</h3>
+          <p class="linha">Cadastre-se para ser avisado por e-mail assim que as inscrições abrirem.</p>
+          <div class="botoes"><a class="bt bt-azul" href="cadastro/">📝 Cadastre-se</a></div>
+        </div>
+      </div>
+      <div class="evento" id="cardEvento" hidden>
         <div class="evento-midia" id="midiaEvento"><img id="imgEvento" src="logo-g7pro.png" alt="Cartaz do evento"></div>
         <div class="evento-info">
           <span class="selo" id="seloEvento">Próximo evento</span>
@@ -186,6 +193,23 @@
             <a class="bt bt-contorno" id="linkInscreverHome" href="inscricao/" hidden>📝 Inscrever atletas</a>
             <a class="bt bt-contorno" id="linkMapa" href="#" target="_blank" rel="noopener" hidden>🗺️ Como chegar</a>
           </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="bloco" id="torneios-finalizados" style="padding-top:0">
+    <div class="container">
+      <p class="rotulo">Resultados</p>
+      <h2>Torneios finalizados</h2>
+      <div class="evento" style="border-left-color:#64748b">
+        <div class="evento-midia"><img src="logo-g7pro.png" alt="Torneio Maximus"></div>
+        <div class="evento-info">
+          <span class="selo">Finalizado</span>
+          <h3>Torneio Maximus - Lutas Casadas</h3>
+          <p class="linha">📅 20/12/2026</p>
+          <p class="linha">📍 Academia Rio Swim - R. Cândido Benício, 2339 - Praça Seca</p>
+          <div class="botoes"><a class="bt bt-azul" href="eventos-finalizados/">🏆 Ver resultados</a></div>
         </div>
       </div>
     </div>
