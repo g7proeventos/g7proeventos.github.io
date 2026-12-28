@@ -635,6 +635,15 @@
 
   // ---------------- início ----------------
   if (lerSessao()) abrirPainel(); else mostrarTela("novo");
+
+  // ---------------- link "não quero mais receber" do e-mail ----------------
+  var tokenSair = new URLSearchParams(location.search).get("sair");
+  if (tokenSair) {
+    try { history.replaceState(null, "", location.pathname); } catch (e) {}
+    api("sairNovidades", { t: tokenSair })
+      .then(function (r) { msg("msgGeral", r.mensagem, "ok"); })
+      .catch(function (e) { msg("msgGeral", e.message); });
+  }
 })();
 </script>
 </body>
