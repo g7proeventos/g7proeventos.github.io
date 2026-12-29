@@ -217,6 +217,27 @@
       </div>
     </div>
     <div id="msgPainel"></div>
+    <div class="cartao" id="pPerfil" hidden>
+      <h2>👤 Meu perfil</h2>
+      <div id="perfQuem" hidden><label for="perfPessoa">Cadastro</label><select id="perfPessoa"></select></div>
+      <div id="perfDados"></div>
+      <div id="perfEditar" hidden>
+        <div class="grade" style="margin-top:12px">
+          <div><label for="perfFaixa">Faixa</label><select id="perfFaixa"></select></div>
+          <div><label for="perfKg">Peso (kg)</label><input id="perfKg" inputmode="decimal" maxlength="6" placeholder="Ex.: 76,5"></div>
+          <div data-so-eu><label for="perfTel">WhatsApp</label><input id="perfTel" inputmode="tel" maxlength="25"></div>
+          <div data-so-eu><label for="perfEquipe">Equipe</label><input id="perfEquipe" maxlength="80"></div>
+        </div>
+        <p class="dica">Nome, CPF e data de nascimento só podem ser corrigidos pela organização.</p>
+        <div class="acoes"><button class="bt bt-claro" type="button" id="btPerfCancelar">Cancelar</button><button class="bt bt-azul" type="button" id="btPerfSalvar">Salvar</button></div>
+      </div>
+      <div class="acoes" id="perfAcoes"><button class="bt bt-claro" type="button" id="btPerfEditar">✏️ Alterar dados</button></div>
+      <div id="msgPerfil"></div>
+    </div>
+    <div class="cartao" id="pCompeticoes" hidden>
+      <h2>🏅 Minhas competições e resultados</h2>
+      <div id="compLista"></div>
+    </div>
     <div class="cartao" id="pInscricoes" hidden>
       <h2>🏆 Inscrição em competição</h2>
       <div id="iSemCompeticao" class="dica" hidden>Nenhuma competição com inscrições abertas no momento. Quando abrir, ela aparece aqui.</div>
@@ -578,6 +599,7 @@
   function montarPainel(d) {
     estado.dados = d;
     setTimeout(carregarInscricoes, 0);
+    setTimeout(carregarPerfil, 0);
     $("pNome").textContent = d.eu.nome;
     $("pInfo").textContent = "CPF " + d.eu.cpf + " · " + d.papeis.map(function (p) { return { PROFESSOR: "Professor", ATLETA: "Atleta", RESPONSAVEL: "Responsável" }[p] || p; }).join(" · ");
     $("pMinhasAut").hidden = !(d.souAtleta && d.eu.idade >= 18);
@@ -703,17 +725,42 @@
           var marc = ins && ins.modalidades.indexOf(k) !== -1;
           return '<label><input type="checkbox" data-mod="' + k + '"' + (marc ? " checked" : "") + (pago && marc ? " disabled" : "") + "> " + NOMES_MOD[k] + "</label>";
         }).join("") + "</div>" +
-        '<div class="ins-peso" style="margin-top:8px" hidden><label>Categoria de peso</label><select data-peso><option value="">Escolha</option>' +
-        INS.dados.pesos.map(function (w) { return "<option" + (ins && ins.peso === w ? " selected" : "") + ">" + w + "</option>"; }).join("") + "</select></div>" +
+        (p.categorias && p.categorias.automatico
+          ? '<div class="ins-peso" style="margin-top:8px" hidden><label>Seu peso (kg)</label><input data-kg inputmode="decimal" maxlength="6" value="' + esc(p.categorias.kg || "") + '" style="max-width:140px">' +
+            '<div class="dica" data-autocat>' + textoCategoria(p.categorias) + "</div></div>"
+          : '<div class="ins-peso" style="margin-top:8px" hidden><label>Categoria de peso</label><select data-peso><option value="">Escolha</option>' +
+            INS.dados.pesos.map(function (w) { return "<option" + (ins && ins.peso === w ? " selected" : "") + ">" + w + "</option>"; }).join("") + "</select></div>") +
         '<div class="dica" data-sub></div>') + "</div>";
     }).join("");
     $("iLista").querySelectorAll(".ins-atl").forEach(function (box) {
       box.querySelectorAll("input[data-mod], select[data-peso]").forEach(function (el) { el.addEventListener("change", function () { regras(box, el); totalInscricao(); }); });
+      var kgIn = box.querySelector("input[data-kg]"); if (kgIn) kgIn.addEventListener("input", function () { regras(box, kgIn); totalInscricao(); });
       regras(box, null);
     });
     totalInscricao();
   }
+  // Mesma tabela do sistema (IBJJF), só para mostrar a categoria enquanto a pessoa digita
+  var TAB_PESO = { GI: { MASCULINO: { A: [57.5, 64, 70, 76, 82.3, 88.3, 94.3, 100.5], J: [53.5, 58.5, 64, 69, 74, 79.3, 84.3, 89.3] }, FEMININO: { A: [48.5, 53.5, 58.5, 64, 69, 74, 79.3], J: [44.3, 48.3, 52.5, 56.5, 60.5, 65] } },
+    NOGI: { MASCULINO: { A: [55.5, 61.5, 67.5, 73.5, 79.5, 85.5, 91.5, 97.5], J: [51.5, 56.5, 61.5, 66.5, 71.5, 76.5, 81.5, 86.5] }, FEMININO: { A: [46.5, 51.5, 56.5, 61.5, 66.5, 71.5, 76.5], J: [42.5, 46.5, 50.5, 54.5, 58.5, 62.5] } } };
+  var NOMES_PESO = ["GALO", "PLUMA", "PENA", "LEVE", "MÉDIO", "MEIO-PESADO", "PESADO", "SUPER PESADO", "PESADÍSSIMO"];
+  function pesoPor(sexo, idade, kg, mod) {
+    kg = parseFloat(String(kg || "").replace(",", ".")); if (!kg || idade < 16) return "";
+    var t = ((TAB_PESO[mod][sexo] || {})[idade <= 17 ? "J" : "A"]) || []; if (!t.length) return "";
+    for (var i = 0; i < t.length; i++) if (kg <= t[i]) return NOMES_PESO[i];
+    return NOMES_PESO[t.length];
+  }
+  function textoCategoria(c) {
+    if (!c) return "";
+    if (!c.pesoGi) return "Informe o seu peso para o sistema calcular a categoria.";
+    return "Categoria: <b>" + esc(c.categoriaIdade) + " · " + esc(c.pesoGi) + "</b>" + (c.pesoNogi && c.pesoNogi !== c.pesoGi ? " (sem kimono: " + esc(c.pesoNogi) + ")" : "") + " — calculada pelo peso, tabela IBJJF.";
+  }
   function regras(box, mudou) {
+    var kgEl = box.querySelector("input[data-kg]");
+    if (kgEl && mudou === kgEl) {
+      var pp = INS.dados.pessoas[Number(box.getAttribute("data-i"))];
+      var c2 = { categoriaIdade: pp.categorias.categoriaIdade, pesoGi: pesoPor(pp.sexo, pp.idade, kgEl.value, "GI"), pesoNogi: pesoPor(pp.sexo, pp.idade, kgEl.value, "NOGI") };
+      box.querySelector("[data-autocat]").innerHTML = textoCategoria(c2);
+    }
     var fest = box.querySelector('input[data-mod="FESTIVAL"]');
     var outras = [].slice.call(box.querySelectorAll("input[data-mod]")).filter(function (x) { return x.getAttribute("data-mod") !== "FESTIVAL"; });
     if (fest && mudou === fest && fest.checked) outras.forEach(function (x) { if (!x.disabled) x.checked = false; });
@@ -728,6 +775,8 @@
       var p = INS.dados.pessoas[Number(box.getAttribute("data-i"))];
       var mods = [].slice.call(box.querySelectorAll("input[data-mod]:checked")).map(function (x) { return x.getAttribute("data-mod"); });
       var sel = box.querySelector("select[data-peso]"), peso = sel && !box.querySelector(".ins-peso").hidden ? sel.value : "";
+      var kgEl = box.querySelector("input[data-kg]"), kgNovo = kgEl && !box.querySelector(".ins-peso").hidden ? kgEl.value.trim() : "";
+      var kgMudou = kgEl && kgNovo !== String((p.categorias && p.categorias.kg) || "");
       var ins = (p.inscricoes || []).filter(function (x) { return x.evento === c.id; })[0] || null;
       var antes = ins ? ins.modalidades.slice().sort().join(",") + "|" + (ins.peso || "") : "|";
       var agora = mods.slice().sort().join(",") + "|" + (mods.length ? (peso || (ins ? ins.peso : "")) : "");
@@ -736,7 +785,7 @@
       if (sub) sub.textContent = mods.length ? "Subtotal: " + dinheiro(v) : "";
       total += v; qtd += mods.length;
       if (mods.length || ins) {
-        if (antes !== agora || (!ins && mods.length)) { itens.push({ idPessoa: p.id, modalidades: mods, peso: peso }); mudou = true; }
+        if (antes !== agora || (!ins && mods.length) || (kgMudou && mods.length)) { var it = { idPessoa: p.id, modalidades: mods, peso: peso }; if (kgMudou) it.kg = kgNovo; itens.push(it); mudou = true; }
       }
     });
     return { itens: itens, total: total, qtd: qtd, mudou: mudou };
@@ -747,12 +796,62 @@
     var c = competicaoAtual(), r = lerItens(); if (!r.itens.length) return;
     var bt = $("btInscrever"); bt.disabled = true; bt.textContent = "Enviando...";
     api("inscrever", { token: lerSessao(), competicao: c.id, itens: r.itens }).then(function (res) {
-      var linhas = res.itens.map(function (x) { return esc(x.nome) + ": " + (x.retirada ? "inscrição retirada" : esc(x.modalidades.join(", ")) + " (" + dinheiro(x.valor) + ")"); }).join("<br>");
+      var linhas = res.itens.map(function (x) { return esc(x.nome) + ": " + (x.retirada ? "inscrição retirada" : esc(x.modalidades.join(", ")) + " (" + dinheiro(x.valor) + ")" + (x.categoria ? " — " + esc(x.categoria) : "")); }).join("<br>");
       msg("msgInscricao", "", "");
       $("msgInscricao").innerHTML = '<div class="aviso aviso-ok" style="margin-top:12px">✅ ' + esc(res.mensagem) + "<br>" + linhas +
         (res.instrucoesPagamento ? "<br><br><b>Pagamento:</b> " + esc(res.instrucoesPagamento) : "") + "</div>";
-      carregarInscricoes();
+      carregarInscricoes(); carregarPerfil();
     }).catch(function (e) { msg("msgInscricao", e.message); }).finally(function () { bt.textContent = "Confirmar inscrição"; totalInscricao(); });
+  });
+
+  // ---------------- Perfil e competições ----------------
+  var PERF = { dados: null };
+  function carregarPerfil() {
+    api("minhasCompeticoes", { token: lerSessao() }).then(function (d) {
+      PERF.dados = d;
+      $("pPerfil").hidden = false;
+      $("perfQuem").hidden = d.pessoas.length < 2;
+      var atual = $("perfPessoa").value;
+      $("perfPessoa").innerHTML = d.pessoas.map(function (p) { return '<option value="' + esc(p.id) + '">' + esc(p.nome) + (p.como === "EU" ? " (você)" : p.como === "DEPENDENTE" ? " (dependente)" : " (aluno)") + "</option>"; }).join("");
+      if (atual && d.pessoas.some(function (p) { return p.id === atual; })) $("perfPessoa").value = atual;
+      desenharPerfil();
+      $("pCompeticoes").hidden = false;
+      $("compLista").innerHTML = d.competicoes.length ? d.competicoes.map(function (c) {
+        var r = c.resultado, res = "";
+        if (r) res = (r.podios.length ? r.podios.map(function (x) { return (x.posicao === "1" ? "🥇" : x.posicao === "2" ? "🥈" : "🥉") + " " + esc(x.posicao) + "º lugar — " + esc(x.categoria); }).join("<br>") + "<br>" : "") +
+          (r.vitorias + r.derrotas ? "Lutas: " + r.vitorias + " vitória(s) e " + r.derrotas + " derrota(s)" : "");
+        return '<div class="ins-atl"><div class="ins-topo"><span>' + esc(c.competicao) + '</span><span class="dica" style="margin:0">' + esc(c.data) + " · " + esc(c.situacao) + "</span></div>" +
+          '<div class="dica">' + esc(c.atleta) + " · " + esc(c.modalidades.join(", ")) + (c.categoriaIdade ? " · " + esc(c.categoriaIdade) : "") + (c.peso ? " · " + esc(c.peso) : "") +
+          " · " + dinheiro(c.valor) + ' · <span class="selo-pg ' + (c.pagamento === "CONFIRMADO" ? "ok" : "pend") + '">' + (c.pagamento === "CONFIRMADO" ? "Pago" : "Aguardando pagamento") + "</span></div>" +
+          (res ? '<div style="margin-top:6px; font-weight:700">' + res + "</div>" : "") + "</div>";
+      }).join("") : '<div class="dica">Nenhuma inscrição ainda. Quando você se inscrever, a competição aparece aqui, e os resultados entram depois do evento.</div>';
+    }).catch(function () { $("pPerfil").hidden = true; $("pCompeticoes").hidden = true; });
+  }
+  function pessoaPerfil() { var id = $("perfPessoa").value; return PERF.dados.pessoas.filter(function (p) { return p.id === id; })[0] || PERF.dados.pessoas[0]; }
+  function desenharPerfil() {
+    var p = pessoaPerfil(), c = p.categorias || {};
+    var linha = function (r, v) { return v ? '<div style="display:flex; justify-content:space-between; gap:10px; padding:6px 0; border-bottom:1px solid var(--cinza-2)"><span class="dica" style="margin:0">' + r + '</span><b style="text-align:right">' + v + "</b></div>" : ""; };
+    $("perfDados").innerHTML = linha("Nome", esc(p.nome)) + linha("CPF", esc(p.cpf)) + linha("Nascimento", esc(p.nasc) + " (" + p.idade + " anos)") + linha("Sexo", esc(p.sexo)) +
+      linha("Faixa", esc(p.faixa)) + linha("Peso", p.kg ? esc(p.kg) + " kg" : "não informado") + linha("Equipe", esc(p.equipe)) + linha("E-mail", esc(p.email)) + linha("WhatsApp", esc(p.tel)) +
+      linha("Categoria de idade", esc(c.categoriaIdade)) +
+      (c.automatico ? linha("Categoria de peso", c.pesoGi ? esc(c.pesoGi) + (c.pesoNogi && c.pesoNogi !== c.pesoGi ? " (sem kimono: " + esc(c.pesoNogi) + ")" : "") : "informe o peso") : linha("Categoria de peso", "escolhida na inscrição (até 15 anos)"));
+    $("perfEditar").hidden = true; $("perfAcoes").hidden = false;
+  }
+  $("perfPessoa").addEventListener("change", function () { msg("msgPerfil", ""); desenharPerfil(); });
+  $("perfFaixa").innerHTML = FAIXAS.map(function (f) { return "<option>" + f + "</option>"; }).join("");
+  $("btPerfEditar").addEventListener("click", function () {
+    var p = pessoaPerfil(), eu = p.como === "EU";
+    $("perfFaixa").value = p.faixa || ""; $("perfKg").value = p.kg || ""; $("perfTel").value = p.tel || ""; $("perfEquipe").value = p.equipe || "";
+    document.querySelectorAll("[data-so-eu]").forEach(function (el) { el.hidden = !eu; });
+    $("perfEditar").hidden = false; $("perfAcoes").hidden = true;
+  });
+  $("btPerfCancelar").addEventListener("click", function () { $("perfEditar").hidden = true; $("perfAcoes").hidden = false; });
+  $("btPerfSalvar").addEventListener("click", function () {
+    var p = pessoaPerfil(), dados = { token: lerSessao(), idPessoa: p.id, faixa: $("perfFaixa").value, kg: $("perfKg").value };
+    if (p.como === "EU") { dados.tel = $("perfTel").value; dados.equipe = $("perfEquipe").value; }
+    var bt = $("btPerfSalvar"); bt.disabled = true;
+    api("atualizarPerfil", dados).then(function (r) { msg("msgPerfil", r.mensagem, "ok"); carregarPerfil(); carregarInscricoes(); })
+      .catch(function (e) { msg("msgPerfil", e.message); }).finally(function () { bt.disabled = false; });
   });
   if (lerSessao()) abrirPainel(); else mostrarTela("novo");
 
