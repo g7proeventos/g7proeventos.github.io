@@ -248,6 +248,7 @@
         <select id="iCompeticao"></select>
         <div class="dica" id="iInfo"></div>
         <div id="iLista"></div>
+        <div class="aviso aviso-info" id="iAvisoPg" style="margin-top:14px" hidden></div>
         <div class="ins-total"><span>Total: <span id="iTotal">R$ 0,00</span> · <span id="iQtd">0</span> inscrição(ões)</span>
           <button class="bt bt-azul" type="button" id="btInscrever">Confirmar inscrição</button></div>
         <div id="msgInscricao"></div>
@@ -727,6 +728,9 @@
       "Valores: " + c.modalidades.map(function (k) { return NOMES_MOD[k] + " " + (c.precos[k] ? dinheiro(c.precos[k]) : "a definir"); }).join(" · ") +
       (c.combo ? " · Combo kimono + sem kimono " + dinheiro(c.combo) : "") +
       (c.modalidades.indexOf("FESTIVAL") !== -1 ? "<br>Festival: de " + c.festivalIdadeMin + " a " + c.festivalIdadeMax + " anos" : "");
+    $("iAvisoPg").hidden = !(c.avisoPagamento || c.instrucoesPagamento);
+    $("iAvisoPg").innerHTML = (c.instrucoesPagamento ? "<b>💳 Como pagar:</b> " + esc(c.instrucoesPagamento) + "<br><br>" : "<b>💳 Pagamento:</b> as instruções são passadas pelo organizador do evento.<br><br>") +
+      "<b>Importante:</b> " + esc(c.avisoPagamento || "");
     $("iLista").innerHTML = INS.dados.pessoas.map(function (p, i) {
       var ins = (p.inscricoes || []).filter(function (x) { return x.evento === c.id; })[0] || null;
       var pago = ins && ins.pagamento === "CONFIRMADO";
@@ -813,7 +817,8 @@
       var linhas = res.itens.map(function (x) { return esc(x.nome) + ": " + (x.retirada ? "inscrição retirada" : esc(x.modalidades.join(", ")) + " (" + dinheiro(x.valor) + ")" + (x.categoria ? " — " + esc(x.categoria) : "")); }).join("<br>");
       msg("msgInscricao", "", "");
       $("msgInscricao").innerHTML = '<div class="aviso aviso-ok" style="margin-top:12px">✅ ' + esc(res.mensagem) + "<br>" + linhas +
-        (res.instrucoesPagamento ? "<br><br><b>Pagamento:</b> " + esc(res.instrucoesPagamento) : "") + "</div>";
+        (res.instrucoesPagamento ? "<br><br><b>Pagamento:</b> " + esc(res.instrucoesPagamento) : "") +
+        (res.avisoPagamento ? '<br><br><span style="font-weight:400">' + esc(res.avisoPagamento) + "</span>" : "") + "</div>";
       carregarInscricoes(); carregarPerfil();
     }).catch(function (e) { msg("msgInscricao", e.message); }).finally(function () { bt.textContent = "Confirmar inscrição"; totalInscricao(); });
   });
