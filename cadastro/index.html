@@ -220,6 +220,7 @@
     <div class="cartao" id="pPerfil" hidden>
       <h2>👤 Meu perfil</h2>
       <div id="perfQuem" hidden><label for="perfPessoa">Cadastro</label><select id="perfPessoa"></select></div>
+      <div style="display:flex; gap:14px; align-items:center; margin-bottom:8px"><img id="perfFotoVer" alt="" style="width:84px; height:84px; object-fit:cover; border-radius:50%; background:var(--cinza-1); border:2px solid var(--cinza-2)" hidden><span class="dica" id="perfSemFoto" hidden>Sem foto. Use "Alterar dados" para incluir.</span></div>
       <div id="perfDados"></div>
       <div id="perfEditar" hidden>
         <div class="grade" style="margin-top:12px">
@@ -227,6 +228,7 @@
           <div><label for="perfKg">Peso (kg)</label><input id="perfKg" inputmode="decimal" maxlength="6" placeholder="Ex.: 76,5"></div>
           <div data-so-eu><label for="perfTel">WhatsApp</label><input id="perfTel" inputmode="tel" maxlength="25"></div>
           <div data-so-eu><label for="perfEquipe">Equipe</label><input id="perfEquipe" maxlength="80"></div>
+          <div class="largo"><label for="perfFoto">Foto (rosto, de frente)</label><input id="perfFoto" type="file" accept="image/*"><img id="perfFotoPrev" alt="" style="max-width:120px; border-radius:10px; margin-top:6px"></div>
         </div>
         <p class="dica">Nome, CPF e data de nascimento só podem ser corrigidos pela organização.</p>
         <div class="acoes"><button class="bt bt-claro" type="button" id="btPerfCancelar">Cancelar</button><button class="bt bt-azul" type="button" id="btPerfSalvar">Salvar</button></div>
@@ -263,8 +265,11 @@
     </div>
     <div class="cartao" id="pMinhasAut" hidden>
       <h2>Minhas autorizações</h2>
-      <div id="pMinhasAutCaixas"></div>
-      <div class="acoes"><button class="bt bt-azul" type="button" id="btSalvarMinhas">Salvar autorizações</button></div>
+      <div id="pMinhasResumo" class="dica" hidden>✅ Suas autorizações já estão registradas. Você pode mudar quando quiser. <button class="bt bt-claro" type="button" id="btVerMinhas" style="padding:6px 12px; margin-left:6px">Ver ou alterar</button></div>
+      <div id="pMinhasCorpo">
+        <div id="pMinhasAutCaixas"></div>
+        <div class="acoes"><button class="bt bt-azul" type="button" id="btSalvarMinhas">Salvar autorizações</button></div>
+      </div>
     </div>
     <div class="cartao" id="pDependentes" hidden>
       <h2>Atletas sob a minha responsabilidade</h2>
@@ -604,13 +609,21 @@
     $("pInfo").textContent = "CPF " + d.eu.cpf + " · " + d.papeis.map(function (p) { return { PROFESSOR: "Professor", ATLETA: "Atleta", RESPONSAVEL: "Responsável" }[p] || p; }).join(" · ");
     $("pMinhasAut").hidden = !(d.souAtleta && d.eu.idade >= 18);
     if (!$("pMinhasAut").hidden) montarCaixas($("pMinhasAutCaixas"), true, false, "mi", d.autorizacoes, true);
+    // Já respondidas: ficam recolhidas (o atleta pode abrir e mudar a qualquer momento)
+    var jaRespondeu = function (a) { return a && Object.keys(a).some(function (k) { return /^[BCD]/.test(k); }); };
+    $("pMinhasResumo").hidden = !jaRespondeu(d.autorizacoes);
+    $("pMinhasCorpo").hidden = jaRespondeu(d.autorizacoes);
     // dependentes
     $("pDependentes").hidden = !d.dependentes.length;
     $("pListaDep").innerHTML = d.dependentes.map(function (dep, i) {
       return '<div class="linha-atleta"><div class="topo"><span>' + esc(dep.nome) + '</span><span class="dica">' + esc(dep.faixa) + " · " + dep.idade + ' anos</span></div>' +
-        '<div id="depCx' + i + '"></div><div class="acoes"><button class="bt bt-azul" type="button" data-dep="' + i + '">Salvar autorizações de ' + esc(dep.nome.split(" ")[0]) + "</button></div></div>";
+        (jaRespondeu(dep.autorizacoes) ? '<div class="dica" data-resumo-dep="' + i + '">✅ Autorizações registradas. <button class="bt bt-claro" type="button" data-ver-dep="' + i + '" style="padding:6px 12px; margin-left:6px">Ver ou alterar</button></div>' : "") +
+        '<div data-corpo-dep="' + i + '"' + (jaRespondeu(dep.autorizacoes) ? " hidden" : "") + '><div id="depCx' + i + '"></div><div class="acoes"><button class="bt bt-azul" type="button" data-dep="' + i + '">Salvar autorizações de ' + esc(dep.nome.split(" ")[0]) + "</button></div></div></div>";
     }).join("");
     d.dependentes.forEach(function (dep, i) { montarCaixas($("depCx" + i), true, true, "dep" + i, dep.autorizacoes, true); });
+    $("pListaDep").querySelectorAll("[data-ver-dep]").forEach(function (b) {
+      b.addEventListener("click", function () { var i = b.getAttribute("data-ver-dep"); $("pListaDep").querySelector('[data-corpo-dep="' + i + '"]').hidden = false; b.parentNode.hidden = true; });
+    });
     $("pListaDep").querySelectorAll("[data-dep]").forEach(function (b) {
       b.addEventListener("click", function () {
         var i = Number(b.getAttribute("data-dep")), dep = d.dependentes[i], det = $("dep" + i + "Detalhe");
@@ -638,6 +651,7 @@
       .catch(function (e) { msg("msgPainel", e.message); })
       .finally(function () { bt.disabled = false; });
   }
+  $("btVerMinhas").addEventListener("click", function () { $("pMinhasCorpo").hidden = false; $("pMinhasResumo").hidden = true; });
   $("btSalvarMinhas").addEventListener("click", function () {
     var det = $("miDetalhe");
     salvarAutorizacoes(estado.dados.eu.id, lerCaixas($("pMinhasAutCaixas")), det ? det.value : "", this);
@@ -827,6 +841,13 @@
       }).join("") : '<div class="dica">Nenhuma inscrição ainda. Quando você se inscrever, a competição aparece aqui, e os resultados entram depois do evento.</div>';
     }).catch(function () { $("pPerfil").hidden = true; $("pCompeticoes").hidden = true; });
   }
+  function carregarFotoPerfil(p) {
+    $("perfFotoVer").hidden = true; $("perfSemFoto").hidden = !!p.temFoto;
+    if (!p.temFoto) return;
+    api("fotoPerfil", { token: lerSessao(), idPessoa: p.id }).then(function (r) {
+      if (r.foto && pessoaPerfil().id === p.id) { $("perfFotoVer").src = r.foto; $("perfFotoVer").hidden = false; } else $("perfSemFoto").hidden = false;
+    }).catch(function () {});
+  }
   function pessoaPerfil() { var id = $("perfPessoa").value; return PERF.dados.pessoas.filter(function (p) { return p.id === id; })[0] || PERF.dados.pessoas[0]; }
   function desenharPerfil() {
     var p = pessoaPerfil(), c = p.categorias || {};
@@ -836,11 +857,14 @@
       linha("Categoria de idade", esc(c.categoriaIdade)) +
       (c.automatico ? linha("Categoria de peso", c.pesoGi ? esc(c.pesoGi) + (c.pesoNogi && c.pesoNogi !== c.pesoGi ? " (sem kimono: " + esc(c.pesoNogi) + ")" : "") : "informe o peso") : linha("Categoria de peso", "escolhida na inscrição (até 15 anos)"));
     $("perfEditar").hidden = true; $("perfAcoes").hidden = false;
+    carregarFotoPerfil(p);
   }
+  prepararFoto("perfFoto", "perfFotoPrev", "perfil");
   $("perfPessoa").addEventListener("change", function () { msg("msgPerfil", ""); desenharPerfil(); });
   $("perfFaixa").innerHTML = FAIXAS.map(function (f) { return "<option>" + f + "</option>"; }).join("");
   $("btPerfEditar").addEventListener("click", function () {
     var p = pessoaPerfil(), eu = p.como === "EU";
+    estado.fotos.perfil = ""; $("perfFoto").value = ""; $("perfFotoPrev").removeAttribute("src");
     $("perfFaixa").value = p.faixa || ""; $("perfKg").value = p.kg || ""; $("perfTel").value = p.tel || ""; $("perfEquipe").value = p.equipe || "";
     document.querySelectorAll("[data-so-eu]").forEach(function (el) { el.hidden = !eu; });
     $("perfEditar").hidden = false; $("perfAcoes").hidden = true;
@@ -849,6 +873,7 @@
   $("btPerfSalvar").addEventListener("click", function () {
     var p = pessoaPerfil(), dados = { token: lerSessao(), idPessoa: p.id, faixa: $("perfFaixa").value, kg: $("perfKg").value };
     if (p.como === "EU") { dados.tel = $("perfTel").value; dados.equipe = $("perfEquipe").value; }
+    if (estado.fotos.perfil) dados.foto = estado.fotos.perfil;
     var bt = $("btPerfSalvar"); bt.disabled = true;
     api("atualizarPerfil", dados).then(function (r) { msg("msgPerfil", r.mensagem, "ok"); carregarPerfil(); carregarInscricoes(); })
       .catch(function (e) { msg("msgPerfil", e.message); }).finally(function () { bt.disabled = false; });
