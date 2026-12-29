@@ -64,6 +64,8 @@
     .evento-info { flex: 1; min-width: 0; }
     .selo { display: inline-block; background: var(--azul-claro); color: var(--azul); font-weight: 900; font-size: .75rem; padding: 4px 10px; border-radius: 999px; letter-spacing: .5px; text-transform: uppercase; }
     .evento h3 { margin: 10px 0 10px; font-size: 2rem; line-height: 1.1; }
+    #listaCompeticoes .evento { margin-bottom: 18px; }
+    .evento .precos { font-size: .9rem; color: var(--cinza-4); margin: 8px 0 0; }
     .evento .linha { font-size: 1.05rem; font-weight: 700; color: var(--cinza-4); margin: 4px 0; }
     .evento .botoes { margin-top: 18px; }
     .evento-vazio { text-align: center; color: var(--cinza-4); font-weight: 700; padding: 30px; }
@@ -173,8 +175,8 @@
     <div class="container">
       <p class="rotulo">Eventos</p>
       <h2>Eventos em destaque</h2>
-      
-      <div class="evento" style="border-left-color:#16a34a">
+      <div id="listaCompeticoes"></div>
+      <div class="evento" id="cardEmBreve" style="border-left-color:#16a34a">
         <div class="evento-info">
           <span class="selo">Em breve</span>
           <h3>Nova competição a caminho</h3>
@@ -390,6 +392,39 @@
       .catch(function () { return jsonp(); })
       .then(aplicar)
       .catch(function () { document.getElementById("nomeEvento").textContent = "Veja o evento em andamento"; });
+  })();
+
+  // ---- Competições do sistema (inscrições abertas, encerradas e em andamento) ----
+  (function () {
+    var C = window.G7PRO_CONFIG || {};
+    var url = String(C.URL_API_CADASTRO || C.URL_API || "").split("#")[0].trim();
+    if (!url) return;
+    function api(acao) {
+      return fetch(url, { method: "POST", body: JSON.stringify({ acao: acao }), redirect: "follow" }).then(function (r) { return r.json(); });
+    }
+    function esc(t) { return String(t || "").replace(/[&<>"']/g, function (c) { return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]; }); }
+    function dinheiro(v) { return "R$ " + (Number(v) || 0).toFixed(2).replace(".", ","); }
+    var NOMES = { FESTIVAL: "Festival", GI: "Kimono", NOGI: "Sem kimono", ABS_GI: "Absoluto kimono", ABS_NOGI: "Absoluto sem kimono" };
+    Promise.all([api("competicoesAbertas").catch(function () { return { competicoes: [] }; }), api("competicoes").catch(function () { return { competicoes: [] }; })]).then(function (r) {
+      var abertas = (r[0] && r[0].competicoes) || [], idsAbertas = {};
+      abertas.forEach(function (c) { idsAbertas[c.id] = 1; });
+      var outras = ((r[1] && r[1].competicoes) || []).filter(function (c) { return !idsAbertas[c.id] && (c.status === "EM_ANDAMENTO" || c.status === "INSCRICOES_ENCERRADAS"); });
+      var html = abertas.map(function (c) {
+        var precos = c.modalidades.map(function (k) { return NOMES[k] + " " + (c.precos[k] ? dinheiro(c.precos[k]) : "a definir"); }).join(" · ");
+        return '<div class="evento" style="border-left-color:#16a34a">' +
+          (c.logo ? '<div class="evento-midia"><img src="' + esc(c.logo) + '" alt="' + esc(c.nome) + '" onerror="this.onerror=null;this.src=\'logo-g7pro.png\'"></div>' : "") +
+          '<div class="evento-info"><span class="selo" style="background:#dcfce7;color:#15803d">Inscrições abertas</span><h3>' + esc(c.nome) + "</h3>" +
+          '<p class="linha">📅 ' + esc(c.data) + "</p>" + (c.local ? '<p class="linha">📍 ' + esc(c.local) + "</p>" : "") +
+          (c.prazo ? '<p class="linha">⏳ Inscrições até ' + esc(c.prazo) + "</p>" : "") +
+          '<p class="precos">' + esc(precos) + (c.combo ? " · Combo kimono + sem kimono " + dinheiro(c.combo) : "") + "</p>" +
+          '<div class="botoes"><a class="bt bt-azul" href="cadastro/">📝 Inscrever-se</a></div></div></div>';
+      }).join("") + outras.map(function (c) {
+        var andamento = c.status === "EM_ANDAMENTO";
+        return '<div class="evento"><div class="evento-info"><span class="selo">' + (andamento ? "Acontecendo agora" : "Inscrições encerradas") + "</span><h3>" + esc(c.nome) + "</h3>" +
+          '<p class="linha">📅 ' + esc(c.data + (c.dataFim ? " e " + c.dataFim : "")) + "</p>" + (c.local ? '<p class="linha">📍 ' + esc(c.local) + "</p>" : "") + "</div></div>";
+      }).join("");
+      if (html) { document.getElementById("listaCompeticoes").innerHTML = html; document.getElementById("cardEmBreve").hidden = true; }
+    });
   })();
   </script>
 </body>
