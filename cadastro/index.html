@@ -724,7 +724,7 @@
   }
   function desenharInscricao() {
     var c = competicaoAtual(); if (!c) return;
-    $("iInfo").innerHTML = (c.local ? "📍 " + esc(c.local) + "<br>" : "") + (c.prazo ? "Inscrições até " + esc(c.prazo) + "<br>" : "") +
+    $("iInfo").innerHTML = (c.local ? "📍 " + esc(c.local) + "<br>" : "") + (c.nomeRegra ? "📘 Regras: " + esc(c.nomeRegra) + "<br>" : "") + (c.prazo ? "Inscrições até " + esc(c.prazo) + "<br>" : "") +
       "Valores: " + c.modalidades.map(function (k) { return NOMES_MOD[k] + " " + (c.precos[k] ? dinheiro(c.precos[k]) : "a definir"); }).join(" · ") +
       (c.combo ? " · Combo kimono + sem kimono " + dinheiro(c.combo) : "") +
       (c.modalidades.indexOf("FESTIVAL") !== -1 ? "<br>Festival: de " + c.festivalIdadeMin + " a " + c.festivalIdadeMax + " anos" : "");
@@ -734,7 +734,12 @@
     $("iLista").innerHTML = INS.dados.pessoas.map(function (p, i) {
       var ins = (p.inscricoes || []).filter(function (x) { return x.evento === c.id; })[0] || null;
       var pago = ins && ins.pagamento === "CONFIRMADO";
-      var mods = c.modalidades.filter(function (k) { return k === "FESTIVAL" ? (p.idade >= c.festivalIdadeMin && p.idade <= c.festivalIdadeMax) : true; });
+      if (p.categorias) p.categorias.categoriaIdadeComp = (p.categoriaPorCompeticao || {})[c.id] || "";
+      var mods = c.modalidades.filter(function (k) {
+        if (k === "FESTIVAL") return p.idade >= c.festivalIdadeMin && p.idade <= c.festivalIdadeMax;
+        if (k === "ABS_GI" || k === "ABS_NOGI") return p.idade >= (c.absolutoIdadeMin || 16);
+        return true;
+      });
       var como = { EU: "Você", DEPENDENTE: "Dependente", ALUNO: "Aluno(a)" }[p.como] || "";
       return '<div class="ins-atl' + (ins ? " marcado" : "") + '" data-i="' + i + '"><div class="ins-topo"><span>' + esc(p.nome) + '</span><span class="dica" style="margin:0">' +
         esc(como) + " · " + esc(p.faixa || "sem faixa") + " · " + p.idade + " anos" + (ins ? ' · <span class="selo-pg ' + (pago ? "ok" : "pend") + '">' + (pago ? "Pagamento confirmado" : "Aguardando pagamento") + "</span>" : "") + "</span></div>" +
@@ -748,10 +753,11 @@
             '<div class="dica" data-autocat>' + textoCategoria(p.categorias) + "</div></div>"
           : '<div class="ins-peso" style="margin-top:8px" hidden><label>Categoria de peso</label><select data-peso><option value="">Escolha</option>' +
             INS.dados.pesos.map(function (w) { return "<option" + (ins && ins.peso === w ? " selected" : "") + ">" + w + "</option>"; }).join("") + "</select></div>") +
+        (p.idade >= 30 ? '<label style="display:flex; gap:8px; align-items:center; text-transform:none; letter-spacing:0; font-weight:600; color:inherit; margin-top:8px"><input type="checkbox" data-adulto style="width:auto; margin:0"' + (ins && ins.categoriaIdade === "ADULTO" ? " checked" : "") + (pago ? " disabled" : "") + "> Quero lutar no Adulto (em vez do Master)</label>" : "") +
         '<div class="dica" data-sub></div>') + "</div>";
     }).join("");
     $("iLista").querySelectorAll(".ins-atl").forEach(function (box) {
-      box.querySelectorAll("input[data-mod], select[data-peso]").forEach(function (el) { el.addEventListener("change", function () { regras(box, el); totalInscricao(); }); });
+      box.querySelectorAll("input[data-mod], select[data-peso], input[data-adulto]").forEach(function (el) { el.addEventListener("change", function () { regras(box, el); totalInscricao(); }); });
       var kgIn = box.querySelector("input[data-kg]"); if (kgIn) kgIn.addEventListener("input", function () { regras(box, kgIn); totalInscricao(); });
       regras(box, null);
     });
@@ -770,13 +776,13 @@
   function textoCategoria(c) {
     if (!c) return "";
     if (!c.pesoGi) return "Informe o seu peso para o sistema calcular a categoria.";
-    return "Categoria: <b>" + esc(c.categoriaIdade) + " · " + esc(c.pesoGi) + "</b>" + (c.pesoNogi && c.pesoNogi !== c.pesoGi ? " (sem kimono: " + esc(c.pesoNogi) + ")" : "") + " — calculada pelo peso, tabela IBJJF.";
+    return "Categoria: <b>" + esc(c.categoriaIdadeComp || c.categoriaIdade) + " · " + esc(c.pesoGi) + "</b>" + (c.pesoNogi && c.pesoNogi !== c.pesoGi ? " (sem kimono: " + esc(c.pesoNogi) + ")" : "") + " — calculada pelo peso, tabela IBJJF.";
   }
   function regras(box, mudou) {
     var kgEl = box.querySelector("input[data-kg]");
     if (kgEl && mudou === kgEl) {
       var pp = INS.dados.pessoas[Number(box.getAttribute("data-i"))];
-      var c2 = { categoriaIdade: pp.categorias.categoriaIdade, pesoGi: pesoPor(pp.sexo, pp.idade, kgEl.value, "GI"), pesoNogi: pesoPor(pp.sexo, pp.idade, kgEl.value, "NOGI") };
+      var c2 = { categoriaIdade: pp.categorias.categoriaIdadeComp || pp.categorias.categoriaIdade, pesoGi: pesoPor(pp.sexo, pp.idade, kgEl.value, "GI"), pesoNogi: pesoPor(pp.sexo, pp.idade, kgEl.value, "NOGI") };
       box.querySelector("[data-autocat]").innerHTML = textoCategoria(c2);
     }
     var fest = box.querySelector('input[data-mod="FESTIVAL"]');
@@ -795,6 +801,8 @@
       var sel = box.querySelector("select[data-peso]"), peso = sel && !box.querySelector(".ins-peso").hidden ? sel.value : "";
       var kgEl = box.querySelector("input[data-kg]"), kgNovo = kgEl && !box.querySelector(".ins-peso").hidden ? kgEl.value.trim() : "";
       var kgMudou = kgEl && kgNovo !== String((p.categorias && p.categorias.kg) || "");
+      var adEl = box.querySelector("input[data-adulto]"), querAdulto = !!(adEl && adEl.checked);
+      var adMudou = adEl && querAdulto !== !!(ins && ins.categoriaIdade === "ADULTO");
       var ins = (p.inscricoes || []).filter(function (x) { return x.evento === c.id; })[0] || null;
       var antes = ins ? ins.modalidades.slice().sort().join(",") + "|" + (ins.peso || "") : "|";
       var agora = mods.slice().sort().join(",") + "|" + (mods.length ? (peso || (ins ? ins.peso : "")) : "");
@@ -803,7 +811,7 @@
       if (sub) sub.textContent = mods.length ? "Subtotal: " + dinheiro(v) : "";
       total += v; qtd += mods.length;
       if (mods.length || ins) {
-        if (antes !== agora || (!ins && mods.length) || (kgMudou && mods.length)) { var it = { idPessoa: p.id, modalidades: mods, peso: peso }; if (kgMudou) it.kg = kgNovo; itens.push(it); mudou = true; }
+        if (antes !== agora || (!ins && mods.length) || ((kgMudou || adMudou) && mods.length)) { var it = { idPessoa: p.id, modalidades: mods, peso: peso, adulto: querAdulto }; if (kgMudou) it.kg = kgNovo; itens.push(it); mudou = true; }
       }
     });
     return { itens: itens, total: total, qtd: qtd, mudou: mudou };
