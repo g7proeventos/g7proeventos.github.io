@@ -42,6 +42,16 @@
     input, select { width: 100%; padding: 11px 12px; border: 1px solid var(--cinza-3); border-radius: 8px; font-size: 1rem; font-family: inherit; background: #fff; }
     input:focus, select:focus { outline: 2px solid var(--azul-medio); border-color: transparent; }
     .dica { font-size: .8rem; color: var(--cinza-4); margin-top: 4px; }
+    .ins-atl { border: 1px solid var(--cinza-2); border-radius: 10px; padding: 12px; margin-top: 10px; }
+    .ins-atl.marcado { border-color: var(--azul-medio); background: #f8fbff; }
+    .ins-topo { display: flex; justify-content: space-between; gap: 8px; align-items: baseline; flex-wrap: wrap; font-weight: 800; }
+    .ins-mods { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+    .ins-mods label { display: inline-flex; align-items: center; gap: 6px; border: 1px solid var(--cinza-2); border-radius: 999px; padding: 7px 12px; font-size: .85rem; font-weight: 700; cursor: pointer; text-transform: none; letter-spacing: 0; color: inherit; margin: 0; background: #fff; }
+    .ins-mods input { width: auto; margin: 0; }
+    .selo-pg { font-size: .72rem; font-weight: 800; padding: 3px 8px; border-radius: 999px; }
+    .selo-pg.ok { background: var(--verde-claro); color: var(--verde); }
+    .selo-pg.pend { background: var(--amarelo-claro); color: var(--amarelo); }
+    .ins-total { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--cinza-2); font-weight: 800; }
     .foto { display: flex; align-items: center; gap: 12px; }
     .foto img { width: 72px; height: 72px; object-fit: cover; border-radius: 10px; background: var(--cinza-2); border: 1px solid var(--cinza-2); }
     .termo { border: 1px solid var(--cinza-2); border-radius: var(--raio); padding: 14px; margin-bottom: 12px; background: #fcfdff; }
@@ -207,6 +217,20 @@
       </div>
     </div>
     <div id="msgPainel"></div>
+    <div class="cartao" id="pInscricoes" hidden>
+      <h2>🏆 Inscrição em competição</h2>
+      <div id="iSemCompeticao" class="dica" hidden>Nenhuma competição com inscrições abertas no momento. Quando abrir, ela aparece aqui.</div>
+      <div id="iComCompeticao" hidden>
+        <label for="iCompeticao">Competição</label>
+        <select id="iCompeticao"></select>
+        <div class="dica" id="iInfo"></div>
+        <div id="iLista"></div>
+        <div class="ins-total"><span>Total: <span id="iTotal">R$ 0,00</span> · <span id="iQtd">0</span> inscrição(ões)</span>
+          <button class="bt bt-azul" type="button" id="btInscrever">Confirmar inscrição</button></div>
+        <div id="msgInscricao"></div>
+        <p class="dica">Cada modalidade conta como uma inscrição. Você pode mudar as modalidades e o peso até o fim das inscrições; depois que o pagamento for confirmado pela organização, só a organização pode retirar uma modalidade.</p>
+      </div>
+    </div>
     <div class="cartao" id="pSenha" hidden>
       <h2>Trocar a senha</h2>
       <div class="grade">
@@ -553,6 +577,7 @@
   }
   function montarPainel(d) {
     estado.dados = d;
+    setTimeout(carregarInscricoes, 0);
     $("pNome").textContent = d.eu.nome;
     $("pInfo").textContent = "CPF " + d.eu.cpf + " · " + d.papeis.map(function (p) { return { PROFESSOR: "Professor", ATLETA: "Atleta", RESPONSAVEL: "Responsável" }[p] || p; }).join(" · ");
     $("pMinhasAut").hidden = !(d.souAtleta && d.eu.idade >= 18);
@@ -634,6 +659,101 @@
   });
 
   // ---------------- início ----------------
+
+  // ---------------- Inscrição em competição ----------------
+  var INS = { dados: null };
+  var NOMES_MOD = { FESTIVAL: "Festival", GI: "Kimono", NOGI: "Sem kimono", ABS_GI: "Absoluto kimono", ABS_NOGI: "Absoluto sem kimono" };
+  function dinheiro(v) { return "R$ " + (Number(v) || 0).toFixed(2).replace(".", ","); }
+  function carregarInscricoes() {
+    api("minhasInscricoes", { token: lerSessao() }).then(function (d) {
+      INS.dados = d;
+      var temGente = d.pessoas && d.pessoas.length;
+      $("pInscricoes").hidden = !temGente;
+      if (!temGente) return;
+      $("iSemCompeticao").hidden = !!d.competicoes.length;
+      $("iComCompeticao").hidden = !d.competicoes.length;
+      if (!d.competicoes.length) return;
+      var atual = $("iCompeticao").value;
+      $("iCompeticao").innerHTML = d.competicoes.map(function (c) { return '<option value="' + esc(c.id) + '">' + esc(c.nome) + " · " + esc(c.data) + "</option>"; }).join("");
+      if (atual && d.competicoes.some(function (c) { return c.id === atual; })) $("iCompeticao").value = atual;
+      desenharInscricao();
+    }).catch(function () { $("pInscricoes").hidden = true; });
+  }
+  function competicaoAtual() { var id = $("iCompeticao").value; return (INS.dados.competicoes.filter(function (c) { return c.id === id; })[0]) || null; }
+  function valorDe(mods, c) {
+    var v = 0; mods.forEach(function (k) { v += c.precos[k] || 0; });
+    if (c.combo && mods.indexOf("GI") !== -1 && mods.indexOf("NOGI") !== -1) v = v - (c.precos.GI || 0) - (c.precos.NOGI || 0) + c.combo;
+    return v;
+  }
+  function desenharInscricao() {
+    var c = competicaoAtual(); if (!c) return;
+    $("iInfo").innerHTML = (c.local ? "📍 " + esc(c.local) + "<br>" : "") + (c.prazo ? "Inscrições até " + esc(c.prazo) + "<br>" : "") +
+      "Valores: " + c.modalidades.map(function (k) { return NOMES_MOD[k] + " " + (c.precos[k] ? dinheiro(c.precos[k]) : "a definir"); }).join(" · ") +
+      (c.combo ? " · Combo kimono + sem kimono " + dinheiro(c.combo) : "") +
+      (c.modalidades.indexOf("FESTIVAL") !== -1 ? "<br>Festival: de " + c.festivalIdadeMin + " a " + c.festivalIdadeMax + " anos" : "");
+    $("iLista").innerHTML = INS.dados.pessoas.map(function (p, i) {
+      var ins = (p.inscricoes || []).filter(function (x) { return x.evento === c.id; })[0] || null;
+      var pago = ins && ins.pagamento === "CONFIRMADO";
+      var mods = c.modalidades.filter(function (k) { return k === "FESTIVAL" ? (p.idade >= c.festivalIdadeMin && p.idade <= c.festivalIdadeMax) : true; });
+      var como = { EU: "Você", DEPENDENTE: "Dependente", ALUNO: "Aluno(a)" }[p.como] || "";
+      return '<div class="ins-atl' + (ins ? " marcado" : "") + '" data-i="' + i + '"><div class="ins-topo"><span>' + esc(p.nome) + '</span><span class="dica" style="margin:0">' +
+        esc(como) + " · " + esc(p.faixa || "sem faixa") + " · " + p.idade + " anos" + (ins ? ' · <span class="selo-pg ' + (pago ? "ok" : "pend") + '">' + (pago ? "Pagamento confirmado" : "Aguardando pagamento") + "</span>" : "") + "</span></div>" +
+        (!p.faixa || !p.sexo ? '<div class="dica">Complete sexo e faixa no cadastro para inscrever.</div>' :
+        '<div class="ins-mods">' + mods.map(function (k) {
+          var marc = ins && ins.modalidades.indexOf(k) !== -1;
+          return '<label><input type="checkbox" data-mod="' + k + '"' + (marc ? " checked" : "") + (pago && marc ? " disabled" : "") + "> " + NOMES_MOD[k] + "</label>";
+        }).join("") + "</div>" +
+        '<div class="ins-peso" style="margin-top:8px" hidden><label>Categoria de peso</label><select data-peso><option value="">Escolha</option>' +
+        INS.dados.pesos.map(function (w) { return "<option" + (ins && ins.peso === w ? " selected" : "") + ">" + w + "</option>"; }).join("") + "</select></div>" +
+        '<div class="dica" data-sub></div>') + "</div>";
+    }).join("");
+    $("iLista").querySelectorAll(".ins-atl").forEach(function (box) {
+      box.querySelectorAll("input[data-mod], select[data-peso]").forEach(function (el) { el.addEventListener("change", function () { regras(box, el); totalInscricao(); }); });
+      regras(box, null);
+    });
+    totalInscricao();
+  }
+  function regras(box, mudou) {
+    var fest = box.querySelector('input[data-mod="FESTIVAL"]');
+    var outras = [].slice.call(box.querySelectorAll("input[data-mod]")).filter(function (x) { return x.getAttribute("data-mod") !== "FESTIVAL"; });
+    if (fest && mudou === fest && fest.checked) outras.forEach(function (x) { if (!x.disabled) x.checked = false; });
+    if (mudou && mudou !== fest && mudou.checked && fest && !fest.disabled) fest.checked = false;
+    var querPeso = outras.some(function (x) { return x.checked && (x.getAttribute("data-mod") === "GI" || x.getAttribute("data-mod") === "NOGI"); });
+    var bp = box.querySelector(".ins-peso"); if (bp) bp.hidden = !querPeso;
+    box.classList.toggle("marcado", [].slice.call(box.querySelectorAll("input[data-mod]")).some(function (x) { return x.checked; }));
+  }
+  function lerItens() {
+    var c = competicaoAtual(), itens = [], total = 0, qtd = 0, mudou = false;
+    $("iLista").querySelectorAll(".ins-atl").forEach(function (box) {
+      var p = INS.dados.pessoas[Number(box.getAttribute("data-i"))];
+      var mods = [].slice.call(box.querySelectorAll("input[data-mod]:checked")).map(function (x) { return x.getAttribute("data-mod"); });
+      var sel = box.querySelector("select[data-peso]"), peso = sel && !box.querySelector(".ins-peso").hidden ? sel.value : "";
+      var ins = (p.inscricoes || []).filter(function (x) { return x.evento === c.id; })[0] || null;
+      var antes = ins ? ins.modalidades.slice().sort().join(",") + "|" + (ins.peso || "") : "|";
+      var agora = mods.slice().sort().join(",") + "|" + (mods.length ? (peso || (ins ? ins.peso : "")) : "");
+      var sub = box.querySelector("[data-sub]");
+      var v = valorDe(mods, c);
+      if (sub) sub.textContent = mods.length ? "Subtotal: " + dinheiro(v) : "";
+      total += v; qtd += mods.length;
+      if (mods.length || ins) {
+        if (antes !== agora || (!ins && mods.length)) { itens.push({ idPessoa: p.id, modalidades: mods, peso: peso }); mudou = true; }
+      }
+    });
+    return { itens: itens, total: total, qtd: qtd, mudou: mudou };
+  }
+  function totalInscricao() { var r = lerItens(); $("iTotal").textContent = dinheiro(r.total); $("iQtd").textContent = r.qtd; $("btInscrever").disabled = !r.mudou; }
+  $("iCompeticao").addEventListener("change", function () { msg("msgInscricao", ""); desenharInscricao(); });
+  $("btInscrever").addEventListener("click", function () {
+    var c = competicaoAtual(), r = lerItens(); if (!r.itens.length) return;
+    var bt = $("btInscrever"); bt.disabled = true; bt.textContent = "Enviando...";
+    api("inscrever", { token: lerSessao(), competicao: c.id, itens: r.itens }).then(function (res) {
+      var linhas = res.itens.map(function (x) { return esc(x.nome) + ": " + (x.retirada ? "inscrição retirada" : esc(x.modalidades.join(", ")) + " (" + dinheiro(x.valor) + ")"); }).join("<br>");
+      msg("msgInscricao", "", "");
+      $("msgInscricao").innerHTML = '<div class="aviso aviso-ok" style="margin-top:12px">✅ ' + esc(res.mensagem) + "<br>" + linhas +
+        (res.instrucoesPagamento ? "<br><br><b>Pagamento:</b> " + esc(res.instrucoesPagamento) : "") + "</div>";
+      carregarInscricoes();
+    }).catch(function (e) { msg("msgInscricao", e.message); }).finally(function () { bt.textContent = "Confirmar inscrição"; totalInscricao(); });
+  });
   if (lerSessao()) abrirPainel(); else mostrarTela("novo");
 
   // ---------------- link "não quero mais receber" do e-mail ----------------
